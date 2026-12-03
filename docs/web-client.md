@@ -129,6 +129,14 @@ tested commit. Enable GitHub Pages with **GitHub Actions** as its publishing
 source, then set `WEB_PAGES_ENABLED=true`. The initial prerelease needs
 `WEB_RELEASE_CHANNEL=experimental`; the default channel is `stable`.
 
+Under **Settings → Environments → github-pages → Deployment branches and tags**,
+choose **Selected branches and tags** and add separate rules for branch `main`
+and tags `v*`. GitHub may initially allow only `main`. Release-triggered runs use
+the release tag as `GITHUB_REF`, even though this workflow checks out the
+default-branch client; a branch-only rule therefore blocks their deployment.
+Keep the branch rule when adding the tag rule. See GitHub's
+[deployment branch and tag rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments#deployment-branches-and-tags).
+
 After enablement, pushes to `main` affecting the client/workflow/guide/notices and
 published releases deploy. A manual run selects a reviewed `ref`, channel and
 `deploy: true`; manual deployment defaults to off. Release events rebuild the

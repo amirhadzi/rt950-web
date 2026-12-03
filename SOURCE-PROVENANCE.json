@@ -173,8 +173,8 @@
     },
     {
       "path": "docs/web-client.md",
-      "sha256": "356aca393b24302fc524b7dd8171506b8e569c55502388843e59c80b0424150c",
-      "bytes": 8907
+      "sha256": "ffabb2edd0af6496ea885ea35ec84e9c56246c667110920220190862f70510c4",
+      "bytes": 9528
     },
     {
       "path": ".gitignore",
