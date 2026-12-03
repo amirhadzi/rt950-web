@@ -1,4 +1,4 @@
-# RT-950 Web — experimental
+# RT-950 Web (experimental)
 
 A static browser client for compatible RT-950 firmware: inspect the radio, use
 its controls and receive tools, collect decoded events and channel observations,
@@ -7,6 +7,8 @@ cable. The synthetic demo works without a radio.
 
 [Open the client](https://amirhadzi.github.io/rt950-web/) ·
 [Experimental downloads](https://github.com/amirhadzi/rt950-web/releases) ·
+[Getting started](docs/getting-started.md) ·
+[Web flashing instructions](docs/web-flasher.md) ·
 [Client and hosting guide](docs/web-client.md)
 
 **The operator reported successful USB and Bluetooth control on 2026-12-03.**

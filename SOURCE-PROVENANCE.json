@@ -1,13 +1,23 @@
 {
   "schema": 1,
-  "source_commit": "9d20a910e4c40ba5c2947323e99423a72dab9fbc",
-  "exported_at_utc": "2026-12-03T13:52:47.552205+00:00",
+  "source_commit": "6694c9c3a8bfb1c2b0e08b40bde39a335c742bfd",
+  "exported_at_utc": "2026-12-03T14:54:27.226262+00:00",
   "description": "Allowlisted browser source snapshot; no firmware repository history or private operator inputs.",
   "source_files": [
     {
       "path": ".github/workflows/web-client.yml",
       "sha256": "def88880d354f9660ba01c911a38f33d2f0745a8cabdcf948d4daeae7bb8741a",
       "bytes": 3455
+    },
+    {
+      "path": "docs/getting-started.md",
+      "sha256": "5f3af8f0a00573dbaf0e1fd181a6f4efe5d7cfd700a25fbf5d05350077c93d49",
+      "bytes": 10421
+    },
+    {
+      "path": "docs/web-flasher.md",
+      "sha256": "88256ffb6a30324cfa342e1cdacb567d2eab10777941c107b822f8d55f6d7371",
+      "bytes": 12299
     },
     {
       "path": "notices/LICENSE.md",
@@ -46,8 +56,8 @@
     },
     {
       "path": "web/index.html",
-      "sha256": "4413bfb5184aa4ae6fa554de0c4e58b204c6944417aff9517f890b266b3e9c9c",
-      "bytes": 31009
+      "sha256": "78f10ba9aab2ed2859ce300b4077e050f11a69903f00eb575b49c7344653de92",
+      "bytes": 31567
     },
     {
       "path": "web/js/audio.mjs",
@@ -218,13 +228,13 @@
   "standalone_files": [
     {
       "path": "README.md",
-      "sha256": "3d278dcff7d3c036927b27c77754496f302ef0e9e8e436da76c42263e38df041",
-      "bytes": 4878
+      "sha256": "33e62b887ce41393c7b61e7fbe185060d465491414f0c271ad692b38bb57c92b",
+      "bytes": 4974
     },
     {
       "path": "docs/web-client.md",
-      "sha256": "970d60bd94781e931288fb5836f2d1369572c18f4661c4db8881103105ab4925",
-      "bytes": 12970
+      "sha256": "dbbe6ea408fc36e5b96054a4d8790a5292e28ca86a39076a74b0681155f4c24f",
+      "bytes": 13170
     },
     {
       "path": ".gitignore",
@@ -256,6 +266,7 @@
       "date": "2026-12-03"
     },
     "physical_browser_flashing_verified": false,
-    "new_receive_tools_media_hardware_verified": false
+    "new_receive_tools_media_hardware_verified": false,
+    "documentation": "14 public relative documentation links checked; guides checked against current controls; existing Chromium regression passed including all six tabs at 390 pixels."
   }
 }

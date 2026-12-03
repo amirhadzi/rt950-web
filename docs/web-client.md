@@ -1,5 +1,9 @@
 # Browser client and hosting
 
+For everyday use, read [Getting started](getting-started.md). For installation,
+use the [step-by-step web flasher guide](web-flasher.md). This page covers the
+client's limits, packaging and hosting.
+
 This is an experimental static client. It has no application server, account,
 cloud database or recording upload. The operator reported successful USB and
 Bluetooth control on 2026-12-03. Physical browser flashing and the newly added
