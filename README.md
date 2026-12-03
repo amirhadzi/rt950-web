@@ -1,19 +1,35 @@
 # RT-950 Web — experimental
 
 A static browser client for compatible RT-950 firmware: inspect the radio, use
-its controls, collect sequential channel observations, and update firmware over
-the programming cable. The synthetic demo works without a radio.
+its controls and receive tools, collect decoded events and channel observations,
+view stored SSTV pictures, listen over USB, and update firmware over the programming
+cable. The synthetic demo works without a radio.
 
 [Open the client](https://amirhadzi.github.io/rt950-web/) ·
 [Experimental downloads](https://github.com/amirhadzi/rt950-web/releases) ·
 [Client and hosting guide](docs/web-client.md)
 
-**Browser USB, Bluetooth and physical firmware flashing have not yet been
-validated on a handset.** Automated tests use synthetic protocol traffic and
-files. The 74 Node tests from 2026-12-03 include a full update simulation with actual
-LINK framing. Separate Chromium checks cover the demo, file parsing and desktop
-and mobile layouts; they do not execute an installation or establish hardware
-operation.
+**The operator reported successful USB and Bluetooth control on 2026-12-03.**
+Physical browser flashing and the newly added media/tool features still need
+handset testing. Automated tests use synthetic protocol traffic and files,
+including a full update simulation with actual LINK framing. Browser checks
+exercise the tools, log, pictures, generated audio, survey, file parsing and
+desktop/mobile layouts without connecting or flashing a radio.
+
+## Receive workspace
+
+- Signals levels, pulse timing, Morse, RTTY and PSK31 diagnostics, with shortcuts
+  for GPS, repeaters, scope, counter, tone search, ACARS, SSTV and pager/event logs.
+- Filterable decoded history and JSON export, bounded to 500 records with age,
+  gap and reset metadata.
+- Read-only four-slot SSTV gallery, cancellable download and local PNG export.
+- USB receive audio and local WAV capture, bounded to five minutes. Stop restores
+  the control link; Bluetooth audio is not supported.
+- Optional firmware layout drawing, explicitly an approximation rather than a
+  pixel-perfect display mirror.
+
+Feature availability depends on the installed firmware. This client update adds
+no radio firmware code and does not replace compiled boot artwork or themes.
 
 ## Connections and updates
 

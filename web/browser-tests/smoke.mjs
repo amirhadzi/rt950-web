@@ -59,17 +59,24 @@ const server = http.createServer(async (req, res) => {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
       });
-      res.end(JSON.stringify({
-        schema: 1,
-        releases: serveRelease ? [{
-          tag: "v-compressed",
-          name: "Synthetic compressed release",
-          publishedAt: "2026-12-03T00:00:00Z",
-          prerelease: true,
-          notesUrl: "https://github.com/example/radio/releases/tag/v-compressed",
-          assets: [releaseAsset],
-        }] : [],
-      }));
+      res.end(
+        JSON.stringify({
+          schema: 1,
+          releases: serveRelease
+            ? [
+                {
+                  tag: "v-compressed",
+                  name: "Synthetic compressed release",
+                  publishedAt: "2026-12-03T00:00:00Z",
+                  prerelease: true,
+                  notesUrl:
+                    "https://github.com/example/radio/releases/tag/v-compressed",
+                  assets: [releaseAsset],
+                },
+              ]
+            : [],
+        }),
+      );
       return;
     }
     if (serveRelease && relative === releaseAsset.url) {
@@ -163,6 +170,155 @@ try {
     document.querySelector("#radio-display").textContent.includes("145.60000"),
   );
   results.push("Demo connects, keypad/Home and tuning update readback.");
+  for (const [tool, screen] of [
+    ["signals", "Signals"],
+    ["morse", "Signals"],
+    ["repeaters", "Repeaters"],
+    ["gps", "Gps"],
+    ["scope", "Scope"],
+    ["counter", "Counter"],
+    ["tone", "ToneSearch"],
+    ["acars", "Acars"],
+    ["sstv", "Sstv"],
+    ["pager", "Log"],
+  ]) {
+    await page.locator(`[data-tool="${tool}"]`).click();
+    await page.waitForFunction(
+      (expected) =>
+        document.querySelector("#tool-detail-title").textContent === expected &&
+        !document.querySelector("#refresh").disabled,
+      screen,
+    );
+    assert((await page.locator("#tool-detail").innerText()).length > 20);
+  }
+  await page.locator('[data-tool="signals"]').click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#tool-detail-page").textContent === "levels" &&
+      !document.querySelector("#refresh").disabled,
+  );
+  for (const name of ["pulses", "morse", "rtty", "psk31", "levels"]) {
+    await page.locator(`[data-signals-page="${name}"]`).click();
+    await page.waitForFunction(
+      (expected) =>
+        document.querySelector("#tool-detail-page").textContent === expected &&
+        !document.querySelector("#refresh").disabled,
+      name,
+    );
+  }
+  await page.locator("#draw-screen").check();
+  await page.locator("#drawing-wrap").waitFor({ state: "visible" });
+  assert.equal(
+    await page.locator("#firmware-screen").evaluate((canvas) => canvas.width),
+    240,
+  );
+  results.push(
+    "All receive-tool shortcuts and five Signals pages read back; approximate firmware drawing renders.",
+  );
+  await page.screenshot({
+    path: path.join(output, "desktop-tools.png"),
+    fullPage: true,
+  });
+  await page.locator("#draw-screen").uncheck();
+  await page.locator('[data-tab="events"]').click();
+  await page.locator("#events-read").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".event-record").length === 20 &&
+      !document.querySelector("#events-older").disabled,
+  );
+  await page.locator("#events-older").click();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".event-record").length > 20,
+  );
+  await page.locator("#events-source").selectOption("Pager");
+  const eventDownload = page.waitForEvent("download");
+  await page.locator("#events-export").click();
+  const eventPath = path.join(output, "synthetic-events.json");
+  await (await eventDownload).saveAs(eventPath);
+  const history = JSON.parse(await fs.readFile(eventPath, "utf8"));
+  assert.equal(history.schema, "rt950.events.v1");
+  assert.equal(history.synthetic, true);
+  assert(
+    history.records.length &&
+      history.records.every((r) => r.src === "Pager" && r.synthetic),
+  );
+  assert(
+    history.records.every((r) => r.observedAt && r.receivedAt === undefined),
+  );
+  await page.locator("#events-follow").check();
+  await page.screenshot({
+    path: path.join(output, "desktop-events.png"),
+    fullPage: true,
+  });
+  await page.locator("#events-follow").uncheck();
+  results.push(
+    "Decoded history loads older pages, filters by source and exports explicitly synthetic records with truthful age metadata.",
+  );
+  await page.locator('[data-tab="pictures"]').click();
+  await page.locator("#pictures-read").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("[data-picture-slot]").length === 4 &&
+      !document.querySelector('[data-picture-slot="1"]').disabled,
+  );
+  assert.equal(
+    await page.locator('[data-picture-slot="0"]').isDisabled(),
+    true,
+  );
+  await page.locator('[data-picture-slot="1"]').click();
+  await page.locator("#picture-canvas").waitFor({ state: "visible" });
+  const pictureDownload = page.waitForEvent("download");
+  await page.locator("#picture-save").click();
+  const picturePath = path.join(output, "synthetic-sstv.png");
+  await (await pictureDownload).saveAs(picturePath);
+  const png = await fs.readFile(picturePath);
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  assert.equal(png.readUInt32BE(16), 320);
+  await page.screenshot({
+    path: path.join(output, "desktop-pictures.png"),
+    fullPage: true,
+  });
+  results.push(
+    "SSTV gallery shows four slots, refuses empty slots and downloads an original synthetic picture as PNG.",
+  );
+  await page.locator('[data-tab="audio"]').click();
+  await page.locator("#audio-start").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#audio-state").textContent === "listening" &&
+      !document.querySelector("#audio-save").disabled,
+  );
+  assert.equal(await page.locator("#refresh").isDisabled(), true);
+  assert.equal(await page.locator("#preflight").isDisabled(), true);
+  assert.equal(await page.locator("#firmware-file").isDisabled(), true);
+  assert.equal(await page.locator("#refresh-releases").isDisabled(), true);
+  await page.screenshot({
+    path: path.join(output, "desktop-audio.png"),
+    fullPage: true,
+  });
+  await page.locator("#audio-stop").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#audio-state").textContent === "idle" &&
+      !document.querySelector("#refresh").disabled,
+  );
+  const audioDownload = page.waitForEvent("download");
+  await page.locator("#audio-save").click();
+  const audioPath = path.join(output, "synthetic-tone.wav");
+  await (await audioDownload).saveAs(audioPath);
+  const wav = await fs.readFile(audioPath);
+  assert.equal(wav.subarray(0, 4).toString(), "RIFF");
+  assert.equal(wav.readUInt32LE(24), 12000);
+  assert(wav.length > 44);
+  results.push(
+    "Generated demo tone plays and exports 12 kHz WAV; command/update controls pause during audio and resume after Stop.",
+  );
+  await page.locator('[data-tab="control"]').click();
+  await page.locator('[data-tool="home"]').click();
+  await page.waitForFunction(
+    () => !document.querySelector("#refresh").disabled,
+  );
   await page.screenshot({
     path: path.join(output, "desktop-control.png"),
     fullPage: true,
@@ -177,6 +333,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#survey-state").textContent === "RUNNING",
   );
+  assert.equal(await page.locator("#audio-start").isDisabled(), true);
   await page.waitForFunction(
     () =>
       Number(
@@ -205,6 +362,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#survey-state").textContent === "STOPPED",
   );
+  assert.equal(await page.locator("#audio-start").isDisabled(), false);
   results.push(
     "Survey starts, produces bounded records, exports JSONL and stops.",
   );
@@ -219,13 +377,11 @@ try {
     await page.locator("#releases").innerText(),
     /No firmware releases|catalog is not available/,
   );
-  await page
-    .locator("#firmware-file")
-    .setInputFiles({
-      name: "invalid.ffw",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from("invalid package"),
-    });
+  await page.locator("#firmware-file").setInputFiles({
+    name: "invalid.ffw",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from("invalid package"),
+  });
   await page.waitForFunction(
     () =>
       !document.querySelector("#notice").hidden &&
@@ -248,17 +404,22 @@ try {
     Number(compressedResponse.headers()["content-length"]),
     compressedRelease.length,
   );
-  await page.waitForFunction(() =>
-    !document.querySelector("#firmware-summary").hidden ||
-    (!document.querySelector("#notice").hidden &&
-      document.querySelector("#notice").classList.contains("error")),
+  await page.waitForFunction(
+    () =>
+      !document.querySelector("#firmware-summary").hidden ||
+      (!document.querySelector("#notice").hidden &&
+        document.querySelector("#notice").classList.contains("error")),
   );
   assert.equal(
     await page.locator("#firmware-summary").isVisible(),
     true,
     `Compressed release must validate: ${await page.locator("#notice").innerText()}`,
   );
-  assert((await page.locator("#firmware-summary").innerText()).includes(releaseAsset.sha256));
+  assert(
+    (await page.locator("#firmware-summary").innerText()).includes(
+      releaseAsset.sha256,
+    ),
+  );
   assert.equal(compressedDownloads, 1);
   assert.equal(await page.locator("#preflight").isDisabled(), true);
   assert.equal(await page.locator("#install").isDisabled(), true);
@@ -268,26 +429,22 @@ try {
   await page.waitForFunction(
     () => !document.querySelector("#firmware-file").disabled,
   );
-  await page
-    .locator("#firmware-file")
-    .setInputFiles({
-      name: "synthetic.ffw",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from(syntheticFirmware()),
-    });
+  await page.locator("#firmware-file").setInputFiles({
+    name: "synthetic.ffw",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(syntheticFirmware()),
+  });
   await page.waitForFunction(
     () => !document.querySelector("#firmware-summary").hidden,
   );
   await page.waitForFunction(
     () => !document.querySelector("#backup-file").disabled,
   );
-  await page
-    .locator("#backup-file")
-    .setInputFiles({
-      name: "synthetic.fbin",
-      mimeType: "application/octet-stream",
-      buffer: Buffer.from(backupArchive()),
-    });
+  await page.locator("#backup-file").setInputFiles({
+    name: "synthetic.fbin",
+    mimeType: "application/octet-stream",
+    buffer: Buffer.from(backupArchive()),
+  });
   await page.waitForFunction(
     () => !document.querySelector("#backup-summary").hidden,
   );
@@ -322,20 +479,62 @@ try {
   assert.equal(await page.locator("#refresh").isDisabled(), true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('[data-tab="control"]').click();
-  const dimensions = await page.evaluate(() => ({
-    viewport: innerWidth,
-    scroll: document.documentElement.scrollWidth,
-  }));
-  assert(
-    dimensions.scroll <= dimensions.viewport + 1,
-    JSON.stringify(dimensions),
-  );
+  for (const name of [
+    "control",
+    "survey",
+    "events",
+    "pictures",
+    "audio",
+    "firmware",
+  ]) {
+    await page.locator(`[data-tab="${name}"]`).click();
+    const dimensions = await page.evaluate(() => ({
+      viewport: innerWidth,
+      scroll: document.documentElement.scrollWidth,
+    }));
+    if (dimensions.scroll > dimensions.viewport + 1) {
+      console.log(
+        await page.evaluate(() =>
+          [...document.querySelectorAll("body *")]
+            .map((e) => ({
+              tag: e.tagName,
+              id: e.id,
+              cls: e.className,
+              right: e.getBoundingClientRect().right,
+              width: e.getBoundingClientRect().width,
+            }))
+            .filter((e) => e.right > innerWidth + 1 && e.width)
+            .slice(0, 20),
+        ),
+      );
+    }
+    await page.screenshot({
+      path: path.join(output, `mobile-${name}.png`),
+      fullPage: true,
+    });
+    assert(
+      dimensions.scroll <= dimensions.viewport + 1,
+      `${name}: ${JSON.stringify(dimensions)}`,
+    );
+  }
+  await page.locator('[data-tab="control"]').click();
   await page.screenshot({
     path: path.join(output, "mobile.png"),
     fullPage: true,
   });
   results.push(
     "Disconnect disables controls; 390px layout has no horizontal overflow.",
+  );
+  await page.locator("#demo").click();
+  await page.waitForFunction(
+    () => !document.querySelector("#refresh").disabled,
+  );
+  assert.equal(await page.locator("#event-records .event-record").count(), 0);
+  assert.equal(await page.locator("#picture-save").isDisabled(), true);
+  assert.equal(await page.locator("#audio-save").isDisabled(), true);
+  assert.equal(await page.locator("#events-follow").isChecked(), false);
+  results.push(
+    "A fresh connection clears previous decoder history, picture preview and audio recording.",
   );
   assert.deepEqual(errors, []);
   assert.deepEqual(failed, []);

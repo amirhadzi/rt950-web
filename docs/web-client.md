@@ -1,9 +1,51 @@
 # Browser client and hosting
 
 This is an experimental static client. It has no application server, account,
-cloud database or recording upload. Browser USB control, BT513 BLE control and
-physical firmware flashing are not yet validated on a handset. Synthetic host
-and browser tests do not replace that validation.
+cloud database or recording upload. The operator reported successful USB and
+Bluetooth control on 2026-12-03. Physical browser flashing and the newly added
+media/tool features still need handset validation. Synthetic host and browser
+tests do not replace it.
+
+## Receive tools and local media
+
+The client includes receiver controls, sequential survey observations, Signals
+diagnostics (levels, pulses, Morse, RTTY and PSK31), and shortcuts to the repeater
+finder, GPS, band scope, frequency counter, tone search, ACARS, SSTV and event log.
+Availability depends on the installed firmware and its feature profile. Signals
+and repeater finding need a hacker build; repeater finding also needs directory
+data and a position. Scope readback provides summary measurements, not a full
+waterfall. The survey waterfall remains a history of sequential channel readings.
+
+Decoded events can be read, followed while their tab is open, filtered by source
+and exported as JSON. The browser retains at most 500 records and reports possible
+polling gaps, resets and evictions. Ages are seconds before the browser read, not
+UTC reception timestamps. Reconnecting clears prior-device history. Received
+messages and any exported recordings remain private local data unless you share
+them yourself.
+
+SSTV lists four stored picture slots on layout 3. Downloads are read-only, show
+progress, can be cancelled and export as PNG. Finalized partial pictures are
+supported; a picture still being received must finish first. Headers are checked
+again after transfer to reject an obviously changed slot, but this is not an
+atomic snapshot. A full image is about 160 KiB and can take minutes over BLE.
+
+Receive audio uses USB at 230400 baud, 12 kHz mono. Stop the survey before listening.
+Audio holds the command link until Stop finishes, pausing controls, polling and
+updates. Stop restores the original baud rate and authenticated session; a failed
+restore disconnects the client and requires reconnecting. The first five minutes
+are retained for WAV export. Missing wire frames insert silence; quiet intervals
+are approximate and internal radio drops cannot all be detected. These recordings
+are not an exact timing reference. Continuous receive audio and firmware updates
+are unavailable over Bluetooth.
+
+The optional firmware drawing is a 240 × 320 layout approximation using browser
+fonts and icon boxes. Firmware readback omits bitmap images and some graph
+primitives; it cannot verify boot art, the game screen or the physical display.
+The demo supplies explicitly synthetic messages, an original generated picture
+and a local 440 Hz tone without opening a radio or microphone.
+
+These additions run in the browser and require no firmware flash or additional
+MCU space. They do not alter compiled boot artwork or the selected radio theme.
 
 ## Using a radio
 
@@ -163,14 +205,17 @@ Client tests dated 2026-12-03 cover synthetic protocol traffic, update failures,
 file bounds, package hashes, backup/UID checks, static packaging and a full update
 simulation in Node with actual LINK framing. Separate Chromium checks cover demo
 behavior, file parsing and desktop/narrow-screen layouts without an installation.
-Physical browser USB/BLE/flashing, independently matched live decodes, physical
-display pixels and battery endurance remain unverified. Public fixtures contain
-synthetic data only.
+The operator reported successful USB and Bluetooth control on 2026-12-03.
+Physical browser flashing, the newly restored tools/audio/picture transfer,
+independently matched live decodes, physical display pixels and battery endurance
+remain unverified. Public fixtures contain synthetic data only.
 
 The published HTTPS site was checked on 2026-12-03: both hosted neutral packages
 passed browser size, structure and SHA-256 validation; installation stayed disabled
-without a connected handset and backup. All 77 Node tests and Chromium checks
-passed, including real HTTP gzip downloads, demo controls, survey/export and the
-390-pixel layout. The updated app and catalog module URLs are versioned together
-to avoid loading incompatible cached exports. Reload an already-open client after
-a deployment. No physical radio was opened or flashed by these checks.
+without a connected handset and backup. All 140 Node tests and expanded Chromium
+checks passed, including every tool shortcut, Signals pages, drawing, log
+paging/filter/export, SSTV PNG, generated-tone WAV, audio control exclusion,
+real HTTP gzip downloads, survey/export, disconnect cleanup and all six tabs at
+390 pixels. The build now versions the whole local asset graph with one content
+hash to avoid loading incompatible cached exports. Reload an already-open client
+after a deployment. No physical radio was opened or flashed by these checks.

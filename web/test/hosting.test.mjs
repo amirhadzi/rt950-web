@@ -430,3 +430,140 @@ test("CLI rejects unknown options and release channels", () => {
   assert.throws(() => options(["--output"]), /Expected/);
   assert.throws(() => options(["--channel", "draft"]), /Unknown/);
 });
+
+test("one content version reaches HTML, CSS and every local module edge without changing source", async (t) => {
+  const f = await fixture(t);
+  const index = `<!-- <script src="./missing.mjs"></script> -->
+<link rel="stylesheet" href="./styles.css?old=1#sheet">
+<link rel="modulepreload" href="./js/shared.mjs?v=old">
+<link rel="icon" href="./favicon.svg">
+<script type="module" src="./app.mjs?v=0.1.0-2"></script>
+<script type="module">import "./js/shared.mjs?old";</script>
+<script src="https://example.invalid/external.js?v=external"></script>`;
+  const app = `import { value } from "./js/shared.mjs?v=old";
+import './js/side.mjs';
+export { value as other } from './js/shared.mjs#export';
+export * from './js/nested/child.mjs';
+const lazy = () => import('./js/shared.mjs?another=old');
+const templated = () => import(\`./js/side.mjs\`);
+const nested = \`outer \${\`inner \${import('./js/shared.mjs')}\`}\`;
+const example = 'import "./missing.mjs"';
+// import './missing.mjs';
+/* export * from './missing.mjs'; */
+const regex = /import\\(".\\/missing.mjs"\\)/;
+import external from 'https://example.invalid/module.mjs?v=external';
+import packageName from 'package-name';
+const location = import.meta.url;`;
+  await f.put("index.html", index);
+  await f.put("app.mjs", app);
+  await f.put(
+    "styles.css",
+    `@import url('./fonts.css?v=old');\nbody{background:url(./favicon.svg#mark)}\n/* url(./missing.svg) */`,
+  );
+  await f.put(
+    "fonts.css",
+    `@import "https://example.invalid/font.css?v=external";`,
+  );
+  await f.put("favicon.svg", "<svg/>");
+  await f.put("js/shared.mjs", "export const value = 7;");
+  await f.put("js/side.mjs", "export const side = true;");
+  await f.put(
+    "js/nested/child.mjs",
+    `export { value } from '../shared.mjs?v=different';`,
+  );
+  const result = await buildSite(f),
+    v = result.assetVersion;
+  assert.match(v, /^[a-f0-9]{64}$/);
+  const built = async (name) => fs.readFile(path.join(f.output, name), "utf8");
+  assert.ok((await built("index.html")).includes(`src="./app.mjs?v=${v}"`));
+  assert.ok(
+    (await built("index.html")).includes(`href="./styles.css?v=${v}#sheet"`),
+  );
+  assert.ok(
+    (await built("index.html")).includes(`href="./js/shared.mjs?v=${v}"`),
+  );
+  assert.ok(
+    (await built("index.html")).includes(`import "./js/shared.mjs?v=${v}";`),
+  );
+  assert.ok((await built("styles.css")).includes(`url('./fonts.css?v=${v}')`));
+  assert.ok(
+    (await built("styles.css")).includes(`url(./favicon.svg?v=${v}#mark)`),
+  );
+  assert.ok(
+    (await built("fonts.css")).includes(
+      "https://example.invalid/font.css?v=external",
+    ),
+  );
+  const output = await built("app.mjs");
+  assert.equal([...output.matchAll(new RegExp(`\\?v=${v}`, "g"))].length, 7);
+  assert.ok(output.includes("const example = 'import \"./missing.mjs\"';"));
+  assert.ok(output.includes("// import './missing.mjs';"));
+  assert.ok(output.includes("import packageName from 'package-name';"));
+  assert.ok(output.includes("https://example.invalid/module.mjs?v=external"));
+  assert.ok(
+    (await built("js/nested/child.mjs")).includes(`../shared.mjs?v=${v}`),
+  );
+  assert.equal(await fs.readFile(path.join(f.source, "app.mjs"), "utf8"), app);
+  assert.equal(
+    await fs.readFile(path.join(f.source, "index.html"), "utf8"),
+    index,
+  );
+});
+
+test("cache version is reproducible and changes for a dependency-only or stylesheet change", async (t) => {
+  const f = await fixture(t);
+  await f.put(
+    "index.html",
+    '<link href="./styles.css" rel="stylesheet"><script type="module" src="./app.mjs?v=0.1.0-2"></script>',
+  );
+  await f.put("app.mjs", 'import { x } from "./js/shared.mjs";');
+  await f.put("js/shared.mjs", "export const x = 1;");
+  const first = await buildSite(f);
+  const second = await buildSite({ ...f, output: `${f.output}-same` });
+  assert.equal(first.assetVersion, second.assetVersion);
+  assert.equal(
+    await fs.readFile(path.join(first.output, "app.mjs"), "utf8"),
+    await fs.readFile(path.join(second.output, "app.mjs"), "utf8"),
+  );
+  await f.put("js/shared.mjs", "export const x = 2;");
+  const changed = await buildSite({ ...f, output: `${f.output}-changed` });
+  assert.notEqual(first.assetVersion, changed.assetVersion);
+  assert.ok(
+    (
+      await fs.readFile(path.join(changed.output, "index.html"), "utf8")
+    ).includes(`app.mjs?v=${changed.assetVersion}`),
+  );
+  assert.ok(
+    (await fs.readFile(path.join(changed.output, "app.mjs"), "utf8")).includes(
+      `shared.mjs?v=${changed.assetVersion}`,
+    ),
+  );
+  await f.put("styles.css", "body { color: green; }");
+  const css = await buildSite({ ...f, output: `${f.output}-css` });
+  assert.notEqual(changed.assetVersion, css.assetVersion);
+});
+
+test("unpackaged or computed module dependencies fail with no partial site", async (t) => {
+  for (const app of [
+    'import "./js/private/missing.mjs";',
+    'export * from "../outside.mjs";',
+    'import("./js/" + name);',
+    "import(moduleName);",
+    "import(`./js/${name}.mjs`);",
+  ]) {
+    const f = await fixture(t);
+    await f.put("app.mjs", app);
+    await assert.rejects(buildSite(f), /not packaged|Computed|computed/);
+    await assert.rejects(fs.stat(f.output), { code: "ENOENT" });
+    assert.ok(
+      !(await fs.readdir(f.root)).some((name) => name.includes(".stage-")),
+    );
+  }
+});
+
+test("missing stylesheet dependencies cannot leave an unversioned staged graph", async (t) => {
+  const f = await fixture(t);
+  await f.put("styles.css", '@import "./missing.css";');
+  await assert.rejects(buildSite(f), /not packaged/);
+  await assert.rejects(fs.stat(f.output), { code: "ENOENT" });
+});

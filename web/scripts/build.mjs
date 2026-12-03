@@ -1,5 +1,5 @@
 // No bundler or package installation required: node web/scripts/build.mjs --output out/web-client
-import { constants } from "node:fs";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -119,6 +119,300 @@ export async function staticFiles(source) {
   return found.sort();
 }
 
+// Version one deployment as a graph, not each file independently: every edge
+// must select the same protocol/audio/flasher implementation in browser caches.
+function assetVersion(assets) {
+  const hash = createHash("sha256").update("rt950-static-v1\0");
+  for (const name of [...assets.keys()].sort()) {
+    const data = assets.get(name);
+    hash
+      .update(JSON.stringify([name, data.length]))
+      .update("\0")
+      .update(data);
+  }
+  return hash.digest("hex");
+}
+
+function versionUrl(value, owner, assets, version, module = false) {
+  // Bare JS names are packages/import maps; other URL attributes can be relative.
+  if (
+    !value ||
+    value.startsWith("#") ||
+    value.startsWith("//") ||
+    /^[a-z][a-z0-9+.-]*:/i.test(value) ||
+    (module &&
+      !value.startsWith("./") &&
+      !value.startsWith("../") &&
+      !value.startsWith("/"))
+  )
+    return value;
+  const [pathname] = value.split(/[?#]/, 1);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    throw new Error(`Invalid local asset URL in ${owner}`);
+  }
+  if (decoded.includes("\\") || decoded.includes("\0"))
+    throw new Error(`Invalid local asset URL in ${owner}`);
+  const target = path.posix.normalize(
+    decoded.startsWith("/")
+      ? decoded.slice(1)
+      : path.posix.join(path.posix.dirname(owner), decoded),
+  );
+  if (target.startsWith("../") || !assets.has(target))
+    throw new Error(`Local asset is not packaged: ${owner} -> ${value}`);
+  const fragment = value.includes("#") ? value.slice(value.indexOf("#")) : "";
+  return `${pathname}?v=${version}${fragment}`;
+}
+
+// Small lexical scanner, not a general JS transformer. Comments, strings,
+// templates and regex literals are kept opaque so examples cannot become imports.
+function jsTokens(source) {
+  const tokens = [];
+  let i = 0;
+  const quoted = (quote) => {
+    const start = i++;
+    while (i < source.length) {
+      if (source[i] === "\\") {
+        i += 2;
+        continue;
+      }
+      if (source[i++] === quote)
+        return {
+          kind: "string",
+          start,
+          end: i,
+          value: source.slice(start + 1, i - 1),
+        };
+    }
+    throw new Error("Unterminated JavaScript literal in static build");
+  };
+  function scan(expression = false) {
+    let depth = 0;
+    while (i < source.length) {
+      const c = source[i];
+      if (expression && c === "}" && depth === 0) {
+        i++;
+        return;
+      }
+      if (c === "{") depth++;
+      if (c === "}") depth--;
+      if (/\s/.test(c)) {
+        i++;
+        continue;
+      }
+      if (source.startsWith("//", i)) {
+        const end = source.indexOf("\n", i + 2);
+        i = end < 0 ? source.length : end + 1;
+        continue;
+      }
+      if (source.startsWith("/*", i)) {
+        const end = source.indexOf("*/", i + 2);
+        if (end < 0)
+          throw new Error("Unterminated JavaScript comment in static build");
+        i = end + 2;
+        continue;
+      }
+      if (c === '"' || c === "'") {
+        tokens.push(quoted(c));
+        continue;
+      }
+      if (c === "`") {
+        const start = i++;
+        let closed = false;
+        while (i < source.length) {
+          if (source[i] === "\\") {
+            i += 2;
+            continue;
+          }
+          if (source[i] === "`") {
+            i++;
+            closed = true;
+            break;
+          }
+          if (source.startsWith("${", i)) {
+            i += 2;
+            tokens.push({ kind: "symbol", value: "{" });
+            scan(true);
+          } else i++;
+        }
+        if (!closed)
+          throw new Error("Unterminated JavaScript template in static build");
+        tokens.push({
+          kind: "template",
+          start,
+          end: i,
+          value: source.slice(start + 1, i - 1),
+        });
+        continue;
+      }
+      // Slash following an expression prefix starts a regex. Division is a token.
+      const previous = tokens.at(-1)?.value;
+      if (
+        c === "/" &&
+        (previous === undefined ||
+          [
+            "=",
+            "(",
+            "[",
+            "{",
+            ",",
+            ":",
+            ";",
+            "!",
+            "?",
+            "return",
+            "=>",
+            "&&",
+            "||",
+          ].includes(previous))
+      ) {
+        const start = i++;
+        let bracket = false;
+        while (i < source.length) {
+          if (source[i] === "\\") {
+            i += 2;
+            continue;
+          }
+          if (source[i] === "[") bracket = true;
+          if (source[i] === "]") bracket = false;
+          if (source[i++] === "/" && !bracket) break;
+        }
+        while (/[a-z]/i.test(source[i] ?? "")) i++;
+        tokens.push({ kind: "regex", start, end: i, value: "regex" });
+        continue;
+      }
+      const word = /^[A-Za-z_$][\w$]*/.exec(source.slice(i));
+      if (word) {
+        tokens.push({
+          kind: "word",
+          start: i,
+          end: i + word[0].length,
+          value: word[0],
+        });
+        i += word[0].length;
+        continue;
+      }
+      const symbol = ["=>", "&&", "||"].includes(source.slice(i, i + 2))
+        ? source.slice(i, i + 2)
+        : c;
+      tokens.push({
+        kind: "symbol",
+        start: i,
+        end: i + symbol.length,
+        value: symbol,
+      });
+      i += symbol.length;
+    }
+    if (expression)
+      throw new Error(
+        "Unterminated JavaScript template expression in static build",
+      );
+  }
+  scan();
+  return tokens;
+}
+
+function versionModule(source, owner, assets, version) {
+  const tokens = jsTokens(source),
+    edits = new Map();
+  const rewrite = (token) => {
+    if (!token || !["string", "template"].includes(token.kind))
+      throw new Error(
+        `Computed module imports cannot be versioned in ${owner}`,
+      );
+    if (
+      token.value.includes("\\") ||
+      (token.kind === "template" && token.value.includes("${"))
+    )
+      throw new Error(
+        `Escaped/computed module imports cannot be versioned in ${owner}`,
+      );
+    const next = versionUrl(token.value, owner, assets, version, true);
+    if (next !== token.value)
+      edits.set(token.start + 1, { end: token.end - 1, next });
+  };
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (
+      token.kind !== "word" ||
+      !["import", "export"].includes(token.value) ||
+      tokens[i - 1]?.value === "."
+    )
+      continue;
+    const next = tokens[i + 1];
+    if (token.value === "import" && next?.value === "(") {
+      rewrite(tokens[i + 2]);
+      if (![",", ")"].includes(tokens[i + 3]?.value))
+        throw new Error(
+          `Computed module imports cannot be versioned in ${owner}`,
+        );
+    } else if (token.value === "import" && next?.kind === "string")
+      rewrite(next);
+    else if (next?.value !== ".") {
+      // Static import/re-export declarations end at their first module string or
+      // semicolon. Other exports (functions/classes/variables) have no from edge.
+      if (token.value === "export" && !["*", "{"].includes(next?.value))
+        continue;
+      for (let j = i + 1; j < tokens.length && tokens[j].value !== ";"; j++) {
+        if (
+          tokens[j].kind === "word" &&
+          tokens[j].value === "from" &&
+          tokens[j + 1]?.kind === "string"
+        ) {
+          rewrite(tokens[j + 1]);
+          break;
+        }
+        if (tokens[j].kind === "string") break;
+      }
+    }
+  }
+  for (const [start, { end, next }] of [...edits].sort((a, b) => b[0] - a[0]))
+    source = source.slice(0, start) + next + source.slice(end);
+  return source;
+}
+
+function versionAsset(data, owner, assets, version) {
+  if (!/\.(?:html|css|mjs|js)$/.test(owner)) return data;
+  let source = new TextDecoder("utf-8", { fatal: true }).decode(data);
+  const url = (value) => versionUrl(value, owner, assets, version);
+  if (/\.(?:mjs|js)$/.test(owner))
+    source = versionModule(source, owner, assets, version);
+  else if (owner.endsWith(".html")) {
+    const attributes = (tag) =>
+      tag.replace(
+        /(\s)(src|href)(\s*=\s*)(["'])(.*?)\4/gi,
+        (_all, lead, attr, space, quote, value) =>
+          `${lead}${attr}${space}${quote}${url(value)}${quote}`,
+      );
+    source = source.replace(
+      /<!--[\s\S]*?-->|(<script\b[^>]*>)([\s\S]*?)(<\/script\s*>)|<link\b[^>]*>/gi,
+      (all, open, body, close) => {
+        if (all.startsWith("<!--")) return all;
+        if (!open) return attributes(all);
+        const module = /\stype\s*=\s*(["'])module\1/i.test(open);
+        return (
+          attributes(open) +
+          (module ? versionModule(body, owner, assets, version) : body) +
+          close
+        );
+      },
+    );
+  } else {
+    source = source.replace(
+      /\/\*[\s\S]*?\*\/|url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*?))\s*\)|@import\s+(["'])(.*?)\4/gi,
+      (all, double, single, bare, quote, imported) => {
+        if (all.startsWith("/*")) return all;
+        if (quote) return `@import ${quote}${url(imported)}${quote}`;
+        const q = double !== undefined ? '"' : single !== undefined ? "'" : "";
+        return `url(${q}${url(double ?? single ?? bare.trim())}${q})`;
+      },
+    );
+  }
+  return Buffer.from(source);
+}
+
 export async function buildSite({
   source = WEB_ROOT,
   output,
@@ -133,6 +427,14 @@ export async function buildSite({
   if (await exists(dest))
     throw new Error("Output already exists; choose a fresh output directory");
   const files = await staticFiles(src);
+  // Read once so the hash and emitted bytes describe one identical snapshot.
+  const assets = new Map();
+  for (const relative of files)
+    assets.set(
+      relative.split(path.sep).join("/"),
+      await fs.readFile(sourceFile(src, relative)),
+    );
+  const version = assetVersion(assets);
   const releases = repository
     ? await catalogLoader(repository, { channel })
     : { catalog: { schema: 1, releases: [] }, files: new Map() };
@@ -142,10 +444,11 @@ export async function buildSite({
     for (const relative of files) {
       const target = path.join(stage, relative);
       await fs.mkdir(path.dirname(target), { recursive: true });
-      await fs.copyFile(
-        sourceFile(src, relative),
+      const name = relative.split(path.sep).join("/");
+      await fs.writeFile(
         target,
-        constants.COPYFILE_EXCL,
+        versionAsset(assets.get(name), name, assets, version),
+        { flag: "wx" },
       );
     }
     for (const [relative, bytes] of releases.files) {
@@ -172,6 +475,7 @@ export async function buildSite({
     return {
       output: dest,
       staticFiles: files.length,
+      assetVersion: version,
       releases: releases.catalog.releases.length,
     };
   } finally {

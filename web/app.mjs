@@ -7,8 +7,12 @@ import {
   parseFrequencies,
   parseSurvey,
 } from "./js/observations.mjs";
-import { validateCatalog, readFirmwareDownload } from "./js/catalog.mjs?v=0.1.0-2";
+import {
+  validateCatalog,
+  readFirmwareDownload,
+} from "./js/catalog.mjs?v=0.1.0-2";
 import { DemoRadio } from "./js/demo.mjs";
+import { FeatureConsole } from "./js/features.mjs";
 
 const $ = (id) => document.getElementById(id);
 let radio = null,
@@ -20,6 +24,7 @@ let radio = null,
   tab = "control",
   pollErrors = 0,
   ownedSurveyRun = null;
+let features = null;
 let firmware = null,
   backup = null,
   preflight = null,
@@ -64,9 +69,13 @@ function invalidPreflight() {
 }
 function availability() {
   const connected = !!radio;
+  const locked = busy || flashing || !!features?.wireBusy;
   document
     .querySelectorAll("[data-radio]")
-    .forEach((b) => (b.disabled = !connected || busy || flashing));
+    .forEach(
+      (b) =>
+        (b.disabled = !connected || locked || b.dataset.unavailable === "true"),
+    );
   $("connect-serial").disabled =
     connected || busy || !globalThis.isSecureContext || !navigator.serial;
   $("connect-ble").disabled =
@@ -74,18 +83,17 @@ function availability() {
   $("connect-serial").hidden = connected;
   $("connect-ble").hidden = connected;
   $("disconnect").hidden = !connected;
-  $("disconnect").disabled = busy || flashing;
+  $("disconnect").disabled = locked;
   $("demo").disabled = busy || connected;
-  $("refresh-releases").disabled = busy;
+  $("refresh-releases").disabled = locked;
   $("preflight").disabled =
-    busy ||
-    flashing ||
+    locked ||
     transport?.kind !== "serial" ||
     !firmware ||
     !backup ||
     !$("same-radio").checked ||
     (!firmware.signed && !$("allow-unsigned").checked);
-  $("install").disabled = busy || flashing || !preflight;
+  $("install").disabled = locked || !preflight;
   for (const id of [
     "firmware-file",
     "backup-file",
@@ -95,7 +103,7 @@ function availability() {
     "allow-unsigned",
     "pin",
   ])
-    $(id).disabled = busy || flashing;
+    $(id).disabled = locked;
   $("cancel-update").hidden = !flashing;
   $("cancel-update").disabled = !canCancel;
   $("export-jsonl").disabled = capture.records.length < 2;
@@ -103,10 +111,11 @@ function availability() {
   $("clear-capture").disabled = busy || flashing;
   document
     .querySelectorAll("[data-release-file]")
-    .forEach((b) => (b.disabled = busy || flashing));
+    .forEach((b) => (b.disabled = locked));
+  features?.availability({ busy, flashing, connected });
 }
 async function action(fn, { label } = {}) {
-  if (busy || flashing) return;
+  if (busy || flashing || features?.wireBusy) return;
   busy = true;
   availability();
   clearNotice();
@@ -133,7 +142,8 @@ function connectedDisplay(label) {
         ? "BLUETOOTH LE"
         : "SYNTHETIC DEMO";
 }
-async function disconnect({ stopOwned = true } = {}) {
+async function disconnect({ stopOwned = true, audioStopped = false } = {}) {
+  if (!audioStopped) await features?.stopAudio();
   const previous = radio;
   if (ownedSurveyRun !== null && previous) {
     if (stopOwned) {
@@ -201,6 +211,7 @@ async function connect(kind) {
       radio = next;
       pollErrors = 0;
       capture.connection(kind);
+      features.reset(kind);
       waterfall = [];
       priorSamples.clear();
       invalidPreflight();
@@ -233,6 +244,7 @@ function renderStatus(status) {
     "status-dot " + (transport?.kind === "demo" ? "demo" : "on");
 }
 function renderUi(ui) {
+  features?.render(ui);
   $("full-readback").textContent = (ui.lines || []).join("\n");
   const display = $("radio-display");
   display.replaceChildren();
@@ -292,6 +304,7 @@ async function refresh() {
   const current = radio;
   renderStatus(await current.status());
   renderUi(await current.ui());
+  await features?.drawing();
   $("info-version").textContent = current.info?.version || "—";
   const variant =
     current.info?.flavour ||
@@ -313,7 +326,12 @@ async function keys(sequence) {
   await refresh();
 }
 function switchTab(name) {
-  if (!["control", "survey", "firmware"].includes(name)) name = "control";
+  if (
+    !["control", "survey", "events", "pictures", "audio", "firmware"].includes(
+      name,
+    )
+  )
+    name = "control";
   tab = name;
   document
     .querySelectorAll(".tab-panel")
@@ -572,7 +590,7 @@ async function releases() {
   }
 }
 async function install() {
-  if (!preflight || busy || flashing) return;
+  if (!preflight || busy || flashing || features?.wireBusy) return;
   flashing = true;
   canCancel = true;
   abortUpdate = new AbortController();
@@ -629,6 +647,21 @@ async function install() {
   }
 }
 
+features = new FeatureConsole({
+  radio: () => radio,
+  transport: () => transport,
+  locked: () => busy || flashing,
+  run: action,
+  refresh,
+  switchTab,
+  notice,
+  activity,
+  availability,
+  invalidPreflight,
+  invalidatePreflight: invalidPreflight,
+  connectionLost: () => disconnect({ stopOwned: false, audioStopped: true }),
+  surveyActive: () => surveyRunning || ownedSurveyRun !== null,
+});
 $("connect-serial").addEventListener("click", () => connect("serial"));
 $("connect-ble").addEventListener("click", () => connect("ble"));
 $("demo").addEventListener("click", () => connect("demo"));
@@ -717,13 +750,24 @@ $("survey-form").addEventListener("submit", (e) => {
       threshold > 20
     )
       throw new Error("Check the dwell time and busy threshold.");
-    const reply = await radio.command(
-      `survey start ${dwell} ${threshold} ${frequencies.map((f) => (f / 1e6).toFixed(5)).join(" ")}`,
-    );
+    let started;
+    try {
+      const reply = await radio.command(
+        `survey start ${dwell} ${threshold} ${frequencies.map((f) => (f / 1e6).toFixed(5)).join(" ")}`,
+      );
+      started = parseSurvey(reply).header;
+    } catch (error) {
+      throw new Error(
+        `Survey start outcome is unconfirmed: ${error.message}. Check the radio and stop the survey there if necessary.`,
+      );
+    }
+    if (!started.running)
+      throw new Error("The radio refused this survey plan.");
+    ownedSurveyRun = started.run;
+    surveyRunning = true;
     await readSurvey();
     if (!surveyRunning)
-      throw new Error(reply.trim() || "The radio refused this survey plan.");
-    ownedSurveyRun = capture.previous.run;
+      throw new Error("The survey stopped before the follow-up read.");
     activity(`Started a ${frequencies.length}-channel survey.`);
   });
 });
@@ -807,7 +851,12 @@ $("clear-activity").addEventListener("click", () => {
   $("activity-count").textContent = "0";
 });
 window.addEventListener("beforeunload", (event) => {
-  if (flashing || ownedSurveyRun !== null) {
+  if (
+    flashing ||
+    ownedSurveyRun !== null ||
+    features.wireBusy ||
+    features.pictureAbort
+  ) {
     event.preventDefault();
     event.returnValue = "";
   }
@@ -815,7 +864,7 @@ window.addEventListener("beforeunload", (event) => {
 window.addEventListener("resize", drawWaterfall);
 
 async function poll() {
-  if (radio && !busy && !flashing && !polling) {
+  if (radio && !busy && !flashing && !features.wireBusy && !polling) {
     polling = true;
     const current = radio;
     pollingPromise = (async () => {
@@ -823,7 +872,14 @@ async function poll() {
         const status = await current.status();
         if (current === radio) {
           renderStatus(status);
-          if (tab === "survey" && !busy && !flashing) await readSurvey();
+          if (tab === "control" && !busy && !flashing && !features.wireBusy) {
+            const ui = await current.ui();
+            if (current === radio) renderUi(ui);
+          }
+          if (tab === "survey" && !busy && !flashing && !features.wireBusy)
+            await readSurvey();
+          if (!busy && !flashing && !features.wireBusy)
+            await features.poll(tab);
           pollErrors = 0;
         }
       } catch (error) {
@@ -832,7 +888,7 @@ async function poll() {
           capture.gap("poll_failed");
           $("readback-dot").className = "status-dot";
           $("last-read").textContent = "Readback interrupted";
-          if (!busy && !flashing) {
+          if (!busy && !flashing && !features.wireBusy) {
             if (pollErrors === 1) {
               notice(`Radio read interrupted: ${error.message}`, true);
               activity(error.message, true);

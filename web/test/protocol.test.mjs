@@ -392,3 +392,32 @@ test("empty record write occurs once and complete UI selectors include radio dia
   assert.equal(await link.uiText(4), "");
   assert.deepEqual(transport.frames.at(-1).payload, Uint8Array.of(4));
 });
+
+test("framed stream delivers unsolicited frames before and after replies and keeps a single reader", async () => {
+  const events = [], stream = [];
+  const transport = new MockTransport((f, p) => {
+    p.q.push(join(
+      encodeFrame(T.AUDIO_DATA, 0, Uint8Array.of(1, 0, 255, 0)),
+      encodeFrame(f.type | 128, f.seq, Uint8Array.of(0)),
+      encodeFrame(T.AUDIO_DATA, 0, Uint8Array.of(2, 0, 255, 0)),
+    ));
+  });
+  const link = new Link(transport, { ...options, onEvent: (f) => events.push(f) });
+  let scoped;
+  await link.streamSession(async (wire) => {
+    scoped = wire;
+    await wire.ok(T.AUDIO, Uint8Array.of(1));
+    const polling = wire.poll({ timeoutMs: 10 });
+    await assert.rejects(wire.ok(T.INFO), /already has a reader/);
+    await polling;
+  }, { onEvent: (f) => stream.push(f) });
+  assert.equal(events.length, 2); assert.equal(stream.length, 2);
+  await assert.rejects(scoped.poll(), /ended/);
+  await link.ok(T.INFO);
+  assert.equal(events.length, 4); assert.equal(stream.length, 2, "scoped callback was removed");
+});
+
+test("read-only SPI timeout has no unknown mutation outcome", async () => {
+  const link = new Link(new MockTransport(), options);
+  await assert.rejects(link.ok(T.DATA_READ, Uint8Array.of(0)), (e) => e instanceof TimeoutError && !e.executionUnknown);
+});

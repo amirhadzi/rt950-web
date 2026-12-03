@@ -15,7 +15,7 @@
     <title>RT950 Web · Radio workspace</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
-    <script type="module" src="./app.mjs?v=0.1.0-2"></script>
+    <script type="module" src="./app.mjs?v=0.2.0"></script>
   </head>
   <body>
     <header class="topbar">
@@ -50,8 +50,17 @@
             <small>01</small></button
           ><button class="nav-item" data-tab="survey">
             <span aria-hidden="true">▥</span> Survey <small>02</small></button
+          ><button class="nav-item" data-tab="events">
+            <span aria-hidden="true">≡</span> Decode log
+            <small>03</small></button
+          ><button class="nav-item" data-tab="pictures">
+            <span aria-hidden="true">▧</span> SSTV pictures
+            <small>04</small></button
+          ><button class="nav-item" data-tab="audio">
+            <span aria-hidden="true">♫</span> Receive audio
+            <small>05</small></button
           ><button class="nav-item" data-tab="firmware">
-            <span aria-hidden="true">⇅</span> Firmware <small>03</small>
+            <span aria-hidden="true">⇅</span> Firmware <small>06</small>
           </button>
         </nav>
         <div class="sidebar-bottom">
@@ -110,6 +119,18 @@
               Refresh readback <span aria-hidden="true">↻</span>
             </button>
           </div>
+          <section class="panel tools-panel">
+            <div class="panel-heading">
+              <h2>Radio tools</h2>
+              <span class="tag">ON THE HANDSET</span>
+            </div>
+            <div id="tool-buttons" class="tool-buttons"></div>
+            <p class="muted small">
+              Open a tool on the radio and read its live measurements below.
+              Available tools depend on the installed firmware. Opening a tool
+              can change which receiver is active.
+            </p>
+          </section>
           <div class="control-grid">
             <section class="panel radio-panel" aria-label="Radio readback">
               <div class="panel-heading">
@@ -131,6 +152,23 @@
                 <summary>More radio text</summary>
                 <pre id="full-readback"></pre>
               </details>
+              <label class="switch-label drawing-option"
+                ><input id="draw-screen" type="checkbox" /> Draw firmware
+                screen</label
+              >
+              <div id="drawing-wrap" hidden>
+                <canvas
+                  id="firmware-screen"
+                  width="240"
+                  height="320"
+                  aria-label="Reconstruction of firmware drawing commands"
+                ></canvas>
+                <p class="muted small">
+                  Text and rectangles from the radio. Device pixels and game
+                  graphics are not captured. Updated when you refresh or use a
+                  control.
+                </p>
+              </div>
               <div class="readback-footer">
                 <span
                   ><span class="status-dot" id="readback-dot"></span>
@@ -253,6 +291,25 @@
               </p>
             </section>
           </div>
+          <section class="panel tool-detail-panel">
+            <div class="panel-heading">
+              <h2 id="tool-detail-title">Tool readback</h2>
+              <span id="tool-detail-page" class="tag">LIVE WHEN CONNECTED</span>
+            </div>
+            <div class="shortcut-row" id="signals-pages" hidden>
+              <button data-signals-page="levels" data-radio>Levels</button
+              ><button data-signals-page="pulses" data-radio>Pulses</button
+              ><button data-signals-page="morse" data-radio>Morse</button
+              ><button data-signals-page="rtty" data-radio>RTTY</button
+              ><button data-signals-page="psk31" data-radio>PSK31</button>
+            </div>
+            <div id="tool-detail">
+              <p class="muted">
+                Choose a radio tool to read Signals, Morse, repeaters, GPS and
+                receiver diagnostics.
+              </p>
+            </div>
+          </section>
           <details class="panel diagnostics">
             <summary>Reception diagnostics</summary>
             <p class="muted small">
@@ -262,6 +319,150 @@
             <pre id="diagnostics">
 Connect and refresh to read the current diagnostics.</pre>
           </details>
+        </section>
+        <section
+          id="tab-events"
+          class="tab-panel"
+          aria-labelledby="events-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">DECODED BY YOUR RADIO</span>
+              <h1 id="events-title">Decode log<span class="accent">.</span></h1>
+              <p>Read, filter and save the radio's stored events.</p>
+            </div>
+            <span id="event-count" class="tag">0 RECORDS</span>
+          </div>
+          <section class="panel">
+            <div class="field-row wrap-row">
+              <button id="events-read" data-radio class="primary">
+                Read latest</button
+              ><button id="events-older" data-radio>Load older</button>
+              <label class="switch-label"
+                ><input id="events-follow" type="checkbox" /> Follow while this
+                tab is open</label
+              >
+              <label
+                >Source<select id="events-source">
+                  <option value="all">All sources</option>
+                  <option>APRS</option>
+                  <option>Pager</option>
+                  <option>SAME</option>
+                  <option>DSC</option>
+                  <option>AIS</option>
+                  <option>DTMF</option>
+                  <option>Selcall</option>
+                  <option>GPS</option>
+                </select></label
+              >
+              <button id="events-export">Export visible JSON</button
+              ><button id="events-clear">Clear local list</button>
+            </div>
+            <p id="events-status" class="muted small">
+              No records read. Received content remains in this browser.
+            </p>
+            <div id="event-records" class="event-records"></div>
+            <p class="muted small">
+              Up to 500 records are retained. Ages are the radio's reported
+              seconds before a read, not UTC reception timestamps. Following
+              polls stored records; busy periods can leave gaps.
+            </p>
+          </section>
+        </section>
+        <section
+          id="tab-pictures"
+          class="tab-panel"
+          aria-labelledby="pictures-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">PICTURES RECEIVED ON THE HANDSET</span>
+              <h1 id="pictures-title">
+                SSTV pictures<span class="accent">.</span>
+              </h1>
+              <p>Read the four stored image slots and save a picture as PNG.</p>
+            </div>
+            <span class="tag">USB / BLE</span>
+          </div>
+          <div class="lower-grid">
+            <section class="panel">
+              <div class="shortcut-row">
+                <button id="pictures-open" data-radio>Open SSTV receiver</button
+                ><button id="pictures-read" data-radio class="primary">
+                  Read picture slots
+                </button>
+              </div>
+              <div id="picture-slots" class="picture-slots">
+                <p class="muted">Connect and read the picture slots.</p>
+              </div>
+              <p class="muted small">
+                A full picture is about 160 KiB. Bluetooth downloads can take
+                several minutes. A slot still receiving must finish before it
+                can be downloaded.
+              </p>
+              <div id="picture-transfer" hidden>
+                <progress id="picture-progress" max="1" value="0"></progress>
+                <p id="picture-progress-text" class="muted small"></p>
+                <button id="picture-cancel">Cancel download</button>
+              </div>
+            </section>
+            <section class="panel">
+              <h2>Picture preview</h2>
+              <p id="picture-description" class="muted">No picture selected.</p>
+              <canvas
+                id="picture-canvas"
+                width="320"
+                height="256"
+                aria-label="Stored SSTV picture preview"
+                hidden
+              ></canvas>
+              <button id="picture-save" disabled>Save PNG</button>
+            </section>
+          </div>
+        </section>
+        <section
+          id="tab-audio"
+          class="tab-panel"
+          aria-labelledby="audio-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">LISTEN THROUGH YOUR BROWSER</span>
+              <h1 id="audio-title">
+                Receive audio<span class="accent">.</span>
+              </h1>
+              <p>
+                Monitor the radio's receive audio and save a local WAV
+                recording.
+              </p>
+            </div>
+            <span class="tag">USB REQUIRED</span>
+          </div>
+          <section class="panel audio-panel">
+            <div class="shortcut-row">
+              <button id="audio-start" class="primary">
+                Start receive audio</button
+              ><button id="audio-stop" disabled>Stop audio</button
+              ><button id="audio-save" disabled>Save WAV</button>
+            </div>
+            <p id="audio-state" role="status">Stopped</p>
+            <dl id="audio-stats" class="facts"></dl>
+            <p class="muted">
+              Audio uses the USB cable at 230400 baud and 12 kHz mono. Other
+              radio controls pause while listening. Stop restores the previous
+              link rate. Bluetooth does not carry continuous receive audio.
+            </p>
+            <p class="muted small">
+              The first five minutes are retained in memory. Missing wire frames
+              are represented by silence; quiet timing is approximate. Gaps
+              inside the radio cannot all be counted, so recordings are not an
+              exact timing reference. Nothing is uploaded. The demo plays a
+              generated tone.
+            </p>
+          </section>
         </section>
         <section
           id="tab-survey"

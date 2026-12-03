@@ -27,6 +27,7 @@ export const TYPES = Object.freeze({
   LOG_READ: 0x40,
   SUBSCRIBE: 0x50,
   EVENT: 0x51,
+  AUDIO: 0x56,
   AUDIO_DATA: 0x57,
   AUDIO_RAW: 0x58,
   DATA_READ: 0x61,
@@ -57,6 +58,7 @@ const READ_ONLY = new Set([
   TYPES.UI,
   TYPES.STATE,
   TYPES.LOG_READ,
+  TYPES.DATA_READ,
 ]);
 const STATUS = [
   "bad frame",
@@ -400,25 +402,19 @@ export class Link {
         timeoutMs: Math.max(1, end - this.now()),
       });
       if (!incoming.length) break;
+      let result;
       for (const answer of this.decoder.push(incoming)) {
         if (answer.type === TYPES.Z)
           throw new ProtocolError("Unexpected compressed frame");
         if (answer.type === (type | 128) && answer.seq === seq) {
           if (!answer.payload.length)
             throw new ProtocolError("Reply has no status");
-          return { status: answer.payload[0], data: answer.payload.slice(1) };
+          result = { status: answer.payload[0], data: answer.payload.slice(1) };
         }
-        if (
-          [TYPES.EVENT, TYPES.AUDIO_DATA, TYPES.AUDIO_RAW].includes(answer.type)
-        ) {
-          // Optional live consumer only; private payloads are never retained or logged.
-          try {
-            this.onEvent?.(answer);
-          } catch {
-            /* A view cannot disrupt the protocol. */
-          }
-        }
+        this._event(answer);
       }
+      // Deliver audio after the reply too when a serial read contains both.
+      if (result) return result;
     }
     this.decoder.reset();
     this.sentAt = -Infinity;
@@ -455,38 +451,39 @@ export class Link {
       });
     }
   }
-  hello({ name = "rt950-web", pin } = {}) {
+  async _hello({ name = "rt950-web", pin } = {}) {
     const nameBytes = ascii(name, 64);
     if (pin !== undefined && !/^\d{4,6}$/.test(pin))
       return Promise.reject(new RangeError("PIN must contain 4–6 digits"));
-    return this._queue(async () => {
-      this.session = null;
-      this.decoder.reset();
-      await this.transport.write(Uint8Array.of(3));
-      await this.wait(this.wakeDelayMs);
-      await this.transport.discardInput?.();
-      await this.transport.write(Uint8Array.of(0));
-      this.sentAt = this.now();
-      const reply = await this._probe(
-        TYPES.HELLO,
-        join(Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 0), nameBytes),
-      );
-      if (reply.status) throw new RadioError(reply.status, reply.data);
-      const hello = parseHello(reply.data);
-      // A previous compressed session releases Zip on a later UI poll. Its first
-      // request may be lost even when this HELLO disables compression. Probe INFO
-      // to completion before sending AUTH or a mutating command.
-      const barrier = await this._probe(TYPES.INFO);
-      if (barrier.status && !(barrier.status === 5 && !hello.authorised))
-        throw new RadioError(barrier.status, barrier.data);
-      if (!hello.authorised) {
-        if (!pin) throw new RadioError(5);
-        await this._ok(TYPES.AUTH, ascii(pin));
-        hello.authorised = true;
-      }
-      this.session = hello;
-      return hello;
-    });
+    this.session = null;
+    this.decoder.reset();
+    await this.transport.write(Uint8Array.of(3));
+    await this.wait(this.wakeDelayMs);
+    await this.transport.discardInput?.();
+    await this.transport.write(Uint8Array.of(0));
+    this.sentAt = this.now();
+    const reply = await this._probe(
+      TYPES.HELLO,
+      join(Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 0), nameBytes),
+    );
+    if (reply.status) throw new RadioError(reply.status, reply.data);
+    const hello = parseHello(reply.data);
+    // A previous compressed session releases Zip on a later UI poll. Its first
+    // request may be lost even when this HELLO disables compression. Probe INFO
+    // to completion before sending AUTH or a mutating command.
+    const barrier = await this._probe(TYPES.INFO);
+    if (barrier.status && !(barrier.status === 5 && !hello.authorised))
+      throw new RadioError(barrier.status, barrier.data);
+    if (!hello.authorised) {
+      if (!pin) throw new RadioError(5);
+      await this._ok(TYPES.AUTH, ascii(pin));
+      hello.authorised = true;
+    }
+    this.session = hello;
+    return hello;
+  }
+  hello(options) {
+    return this._queue(() => this._hello(options));
   }
   readInfo() {
     return this._queue(async () => parseInfo(await this._ok(TYPES.INFO)));
@@ -623,6 +620,45 @@ export class Link {
           error.confirmedBytes = at;
           throw error;
         }
+      }
+    });
+  }
+  _event(frame) {
+    if ([TYPES.EVENT, TYPES.AUDIO_DATA, TYPES.AUDIO_RAW].includes(frame.type)) {
+      try { this.onEvent?.(frame); } catch { /* Views cannot disrupt the wire. */ }
+    }
+  }
+  // A framed stream owns the same queue as ordinary commands and flashing.
+  // The scoped methods bypass that outer queue but forbid concurrent readers.
+  streamSession(action, { onEvent } = {}) {
+    return this._queue(async () => {
+      const previous = this.onEvent;
+      let active = true, busy = false;
+      const run = async (operation) => {
+        if (!active) throw new DisconnectedError("Stream session has ended");
+        if (busy) throw new ProtocolError("Stream session already has a reader");
+        busy = true;
+        try { return await operation(); } finally { busy = false; }
+      };
+      this.onEvent = (frame) => {
+        try { previous?.(frame); } finally { onEvent?.(frame); }
+      };
+      try {
+        return await action(Object.freeze({
+          ok: (type, payload, options) => run(() => this._ok(type, payload, options)),
+          hello: (options) => run(() => this._hello(options)),
+          poll: ({ timeoutMs = 100 } = {}) => run(async () => {
+            const data = await this.transport.read({ timeoutMs });
+            for (const frame of this.decoder.push(data)) {
+              if (frame.type === TYPES.Z) throw new ProtocolError("Unexpected compressed frame");
+              this._event(frame);
+            }
+          }),
+        }));
+      } finally {
+        active = false;
+        this.onEvent = previous;
+        this.decoder.reset();
       }
     });
   }

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "source_commit": "597bafaa25cf9c30f12cb0499f2de8f58af9e129",
-  "exported_at_utc": "2026-12-03T12:46:48.606905+00:00",
+  "source_commit": "9d20a910e4c40ba5c2947323e99423a72dab9fbc",
+  "exported_at_utc": "2026-12-03T13:52:47.552205+00:00",
   "description": "Allowlisted browser source snapshot; no firmware repository history or private operator inputs.",
   "source_files": [
     {
@@ -26,13 +26,13 @@
     },
     {
       "path": "web/app.mjs",
-      "sha256": "62f94726f435b9da6d75f4ab7b296e9fe96fe6e9222558efa4c06ebb97a53695",
-      "bytes": 28845
+      "sha256": "f20c57e8a95b36ceb4fc6b7b1c6360386e2d3e84620349d1a33c131e9186ed08",
+      "bytes": 30467
     },
     {
       "path": "web/browser-tests/smoke.mjs",
-      "sha256": "a3ec94abe402f5870218219ba51c89758495076b411cb2706a51abc9805c490b",
-      "bytes": 12406
+      "sha256": "3390d7351cb3d2af3449648215ada2dda712c5203b2dcb02d3478c7e9a55ea6e",
+      "bytes": 19940
     },
     {
       "path": "web/favicon.svg",
@@ -46,8 +46,13 @@
     },
     {
       "path": "web/index.html",
-      "sha256": "0cb48bf2b3e45c16e4c3c0ddc9e3c3ee15ea1fae006cc8f2da36c69465c68294",
-      "bytes": 22350
+      "sha256": "4413bfb5184aa4ae6fa554de0c4e58b204c6944417aff9517f890b266b3e9c9c",
+      "bytes": 31009
+    },
+    {
+      "path": "web/js/audio.mjs",
+      "sha256": "f5376f8efab970a7640ba5a16ab9dae0c08139538af192b62586b35c84fe12e2",
+      "bytes": 19217
     },
     {
       "path": "web/js/catalog.mjs",
@@ -56,8 +61,18 @@
     },
     {
       "path": "web/js/demo.mjs",
-      "sha256": "d56c8b73b21cb055903a70b15bf8494b69d8c6e26951bc8674fba1928b168ddd",
-      "bytes": 4480
+      "sha256": "26aa1001b15e6113f64218d07be1d77d0911669794bab301422db3443cf41d0b",
+      "bytes": 14348
+    },
+    {
+      "path": "web/js/events.mjs",
+      "sha256": "6afa1a3aecd7c42373edb2ca1da7a2c479de7f5758223d2dc63d213eabf4bf38",
+      "bytes": 2980
+    },
+    {
+      "path": "web/js/features.mjs",
+      "sha256": "d6ad632b9d94c944cc96afe72f7240cad07edfb1f0ba477b5cfdd333badacc34",
+      "bytes": 15170
     },
     {
       "path": "web/js/firmware.mjs",
@@ -75,14 +90,24 @@
       "bytes": 8671
     },
     {
+      "path": "web/js/pictures.mjs",
+      "sha256": "f4ca00f000459ca7932f9b030a45bc08eb469cf3b7b335c5258244deb87973cc",
+      "bytes": 12414
+    },
+    {
       "path": "web/js/protocol.mjs",
-      "sha256": "ddccbdef38b3d550760dd9285e6b1ef559fbe2d935e777833f22bf0d20abf37b",
-      "bytes": 18465
+      "sha256": "cc508a25487d8ca36a1bbaf40dc3445f48775acdc8013c8c4d9cbb4cce4320e1",
+      "bytes": 19906
     },
     {
       "path": "web/js/radio.mjs",
       "sha256": "69f91223af5fe86795fc1431b50dffcfda81b03e3160eb1ea24eb1b537d6c795",
       "bytes": 13166
+    },
+    {
+      "path": "web/js/tools.mjs",
+      "sha256": "1560a71a2cbed9430856717ee5295f96dccb129cc95e170c1037929c53acbc04",
+      "bytes": 20973
     },
     {
       "path": "web/js/transports.mjs",
@@ -101,8 +126,8 @@
     },
     {
       "path": "web/scripts/build.mjs",
-      "sha256": "33f807eb86aa07d31051535cfccf0dfa2e594b9906f1ae424f4dc42651ea2522",
-      "bytes": 7193
+      "sha256": "d84fa1d38cd3319aefb74e57024559bb378b047a5c9bddf0e3cbe28c0e71796f",
+      "bytes": 16797
     },
     {
       "path": "web/scripts/releases.mjs",
@@ -111,13 +136,28 @@
     },
     {
       "path": "web/styles.css",
-      "sha256": "90853153098e6e4abd794e2fc381c77403472f76ec791e0ab0e7a3bbbdd1d049",
-      "bytes": 19897
+      "sha256": "71a7a814495b37b320e5308dd21d96740e2868544beb720a6e9adddb14736648",
+      "bytes": 21962
+    },
+    {
+      "path": "web/test/audio.test.mjs",
+      "sha256": "2970aa83210a7e520283b333c82fa28857a571990505cd41d9a27af7124103e2",
+      "bytes": 15205
     },
     {
       "path": "web/test/catalog.test.mjs",
       "sha256": "79e7027eeb85b27f7e2c03fa34b6c7355fea59ef20e3b4495bb3a0600360a3eb",
       "bytes": 2696
+    },
+    {
+      "path": "web/test/demo.test.mjs",
+      "sha256": "8da8766cdb692eece0367db07f77232c518addaf7884e7c44b4598e3da990cdc",
+      "bytes": 7462
+    },
+    {
+      "path": "web/test/events.test.mjs",
+      "sha256": "a107bbaf2d49553a3512696cd2a9e356d2d9a3e607e716025d7bcfb7e2c05395",
+      "bytes": 1819
     },
     {
       "path": "web/test/firmware-fixtures.mjs",
@@ -136,8 +176,8 @@
     },
     {
       "path": "web/test/hosting.test.mjs",
-      "sha256": "59fcd0ab0c23321e94499643320a26af09003fa1700203f30fd2b4a52c4aba40",
-      "bytes": 13609
+      "sha256": "364ee1edf21e8ab779cc781d77b2208624a5a64ba86bb3f4b32f217b863d4542",
+      "bytes": 19234
     },
     {
       "path": "web/test/observations.test.mjs",
@@ -145,14 +185,24 @@
       "bytes": 3589
     },
     {
+      "path": "web/test/pictures.test.mjs",
+      "sha256": "f7e06326e63ebdb58773e3d924ca9745b9a9b0971719a165c4250bf8e2bdec1d",
+      "bytes": 13863
+    },
+    {
       "path": "web/test/protocol.test.mjs",
-      "sha256": "586d90cd184a25f199594e7da1538774397ff2ffe5d84c329ccfe846c8b6a692",
-      "bytes": 13073
+      "sha256": "518220a7abeb9ec8887f1e4f69064af67cef57b234a4ac2476e42fb264d73c15",
+      "bytes": 14377
     },
     {
       "path": "web/test/radio.test.mjs",
       "sha256": "c94f35a6a1e57de98b191cab2b95e01ddb38a73d5d71486a1e525191112ca76a",
       "bytes": 7812
+    },
+    {
+      "path": "web/test/tools.test.mjs",
+      "sha256": "ecf8df7028ab33f1ecce3ed98e98e5f54d18dc630ae38e5b02463d70b7eb5135",
+      "bytes": 12179
     },
     {
       "path": "web/test/transports.test.mjs",
@@ -168,13 +218,13 @@
   "standalone_files": [
     {
       "path": "README.md",
-      "sha256": "4103086fb71024505f9d2bfafdc506229f43a571320d37607d13a61995de1e5c",
-      "bytes": 3990
+      "sha256": "3d278dcff7d3c036927b27c77754496f302ef0e9e8e436da76c42263e38df041",
+      "bytes": 4878
     },
     {
       "path": "docs/web-client.md",
-      "sha256": "e1892333f4fabb574cea15d6a6084b908092cebd1957d176806cc68838f93636",
-      "bytes": 10087
+      "sha256": "970d60bd94781e931288fb5836f2d1369572c18f4661c4db8881103105ab4925",
+      "bytes": 12970
     },
     {
       "path": ".gitignore",
@@ -189,9 +239,8 @@
   ],
   "validation": {
     "client_date": "2026-12-03",
-    "node_tests": 77,
-    "browser": "Chromium 158.0.4370.45; synthetic demo, survey/export, gzip firmware download, firmware/backup parsing and 390-pixel UI; no installation",
-    "physical_browser_usb_ble_or_flashing_verified": false,
+    "node_tests": 140,
+    "browser": "Chromium 158.0.4370.45; all receive-tool shortcuts, five Signals pages, firmware drawing, event paging/filter/JSON, SSTV PNG, generated-tone WAV, audio control exclusion, survey/export, gzip firmware download, firmware/backup parsing, disconnect cleanup and all six tabs at 390 pixels; no device access or installation",
     "firmware_validation_date": "2026-12-02",
     "firmware_source_commit": "5bdfd5cc5665c9a0f641e0e793ea62dcaa1e20b6",
     "firmware_implementation_commit": "8a0c2b86fd3b414684ced682f99d7192c10af2d4",
@@ -200,6 +249,13 @@
     "hosted_packages_verified_in_browser": [
       "tx-bench",
       "rx-game"
-    ]
+    ],
+    "physical_browser_control": {
+      "usb": "operator_reported_success",
+      "bluetooth": "operator_reported_success",
+      "date": "2026-12-03"
+    },
+    "physical_browser_flashing_verified": false,
+    "new_receive_tools_media_hardware_verified": false
   }
 }
