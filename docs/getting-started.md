@@ -18,7 +18,7 @@ features still need physical handset validation.
 | Running a personal image with custom artwork or game assets | Keep the personal profile and matching image. A neutral download can replace compiled customisations. Read the personal-image section of the [flashing guide](web-flasher.md) before updating. |
 | No radio connected | Use the demo. Installation is disabled in demo mode. |
 
-The [experimental downloads](https://github.com/amirhadzi/rt950-web/releases/tag/v0.1.0-experimental)
+The [experimental downloads](https://github.com/amirhadzi/rt950-community/releases/tag/v0.1.0-experimental)
 currently provide two neutral images: **tx-bench** includes transmit capability
 and diagnostics; **rx-game** is receive-only with an original test-room game.
 Neither contains the privately imported Doom E1M1 level, a personal boot picture

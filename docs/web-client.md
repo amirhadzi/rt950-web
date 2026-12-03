@@ -67,7 +67,7 @@ Web Bluetooth requires a secure context and explicit device selection. See
 
 The updater accepts a compatible installed layout 3. It refuses initial stock
 migration, which requires the native Ferrite Console. Before updating, download
-the [firmware source archive](https://github.com/amirhadzi/rt950-web/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
+the [firmware source archive](https://github.com/amirhadzi/rt950-community/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
 extract it, and read `docs/install-recovery.md`. Keep the original same-radio
 backup, MCU marker and menu icons. Do not confuse completing the MCU transfer
 with completing the SPI assets and final restart.
@@ -125,12 +125,18 @@ files, local captures and operator inputs are excluded from the Pages artifact.
 
 ## Release catalog
 
+Firmware source and the current experimental release are in
+[rt950-community](https://github.com/amirhadzi/rt950-community/releases/tag/v0.1.0-experimental).
+The deployed client uses `WEB_FIRMWARE_REPOSITORY=amirhadzi/rt950-community` and
+the `experimental` channel. Older firmware assets in `rt950-web` remain available
+for existing links.
+
 An offline build produces `{"schema":1,"releases":[]}`. An empty catalog is
 honest: it enables local-file use without inventing a released image. To include
 published neutral firmware:
 
 ```sh
-node web/scripts/build.mjs --output out/web-site --github amirhadzi/rt950-web --channel experimental
+node web/scripts/build.mjs --output out/web-site --github amirhadzi/rt950-community --channel experimental
 ```
 
 The build process can read `GH_TOKEN`; browser code cannot. Actions uses its

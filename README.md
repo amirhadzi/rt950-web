@@ -6,14 +6,16 @@ view stored SSTV pictures, listen over USB, and update firmware over the program
 cable. The synthetic demo works without a radio.
 
 [Open the client](https://amirhadzi.github.io/rt950-web/) ·
-[Experimental downloads](https://github.com/amirhadzi/rt950-web/releases) ·
+[Experimental downloads](https://github.com/amirhadzi/rt950-community/releases) ·
 [Getting started](docs/getting-started.md) ·
 [Web flashing instructions](docs/web-flasher.md) ·
 [Client and hosting guide](docs/web-client.md)
 
-The firmware downloads currently live in this repository. The firmware development
-repository, `rt950-community`, is still private. Its releases cannot serve public
-downloads until the repository and release are public.
+Firmware source and releases live in
+[rt950-community](https://github.com/amirhadzi/rt950-community). This repository
+hosts the web client. The client checks firmware from the community release and
+serves verified copies through GitHub Pages. The older downloads in this web
+repository remain available for existing links.
 
 **The operator reported successful USB and Bluetooth control on 2026-12-03.**
 Physical browser flashing and the newly added media/tool features still need
@@ -52,7 +54,7 @@ no radio firmware code and does not replace compiled boot artwork or themes.
   checks detect changed downloads; they do not establish publisher authenticity.
 
 Before installing, download and extract the
-[firmware source archive](https://github.com/amirhadzi/rt950-web/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip)
+[firmware source archive](https://github.com/amirhadzi/rt950-community/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip)
 and read its `docs/install-recovery.md`. That archive also supplies the complete
 overlay, pinned upstream revision, build tools and verification reports. Its
 relative documentation links work after extraction.

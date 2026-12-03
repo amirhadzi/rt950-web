@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "source_commit": "2626cbe7d826bf2b0337d0df7b6c0ff22458cbd0",
-  "exported_at_utc": "2026-12-03T15:18:58.500042+00:00",
+  "source_commit": "a1498934d5b2a29773b2e527fc81111f77f7ab33",
+  "exported_at_utc": "2026-12-03T15:24:34.519043+00:00",
   "description": "Allowlisted browser source snapshot; no firmware repository history or private operator inputs.",
   "source_files": [
     {
@@ -11,13 +11,13 @@
     },
     {
       "path": "docs/getting-started.md",
-      "sha256": "5f3af8f0a00573dbaf0e1fd181a6f4efe5d7cfd700a25fbf5d05350077c93d49",
-      "bytes": 10421
+      "sha256": "d2537a685e5ae50e7223c9eda34d716ae93d760b68bcdfcebc86ece90f21c6e1",
+      "bytes": 10427
     },
     {
       "path": "docs/web-flasher.md",
-      "sha256": "88256ffb6a30324cfa342e1cdacb567d2eab10777941c107b822f8d55f6d7371",
-      "bytes": 12299
+      "sha256": "ec7059e32f124949ac23e24e23f83d254df14d323d6e2a850f5cca5c956fbb7f",
+      "bytes": 12305
     },
     {
       "path": "notices/LICENSE.md",
@@ -228,13 +228,13 @@
   "standalone_files": [
     {
       "path": "README.md",
-      "sha256": "47134f9756b9422c414619e81127f9639203515a64bf3a84b33b295031a2d49e",
-      "bytes": 5195
+      "sha256": "d4b4dfc77a4117540dd816ea10f66aea5e4196c7db37099d12050c00990cf662",
+      "bytes": 5310
     },
     {
       "path": "docs/web-client.md",
-      "sha256": "1df91f10d880030d774b1786a106301a55d5f45530c4f24aefa74ea3634109d1",
-      "bytes": 14133
+      "sha256": "3e9c6512e0f7132db9a2d1293f106d3ff9269be72972f63392a3221026300e86",
+      "bytes": 14487
     },
     {
       "path": ".gitignore",
@@ -268,6 +268,8 @@
     "physical_browser_flashing_verified": false,
     "new_receive_tools_media_hardware_verified": false,
     "documentation": "14 public relative documentation links checked; guides checked against current controls; existing Chromium regression passed including all six tabs at 390 pixels.",
-    "release_source_configuration": "Optional WEB_FIRMWARE_REPOSITORY fallback and quoting checked; all 20 hosting tests pass. Variable remains unset, preserving current public downloads."
+    "release_source_configuration": "WEB_FIRMWARE_REPOSITORY=amirhadzi/rt950-community with experimental channel; same verified neutral firmware and source archive, refreshed canonical release metadata.",
+    "firmware_release_repository": "amirhadzi/rt950-community",
+    "firmware_release_tag": "v0.1.0-experimental"
   }
 }

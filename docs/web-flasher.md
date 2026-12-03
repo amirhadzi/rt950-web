@@ -175,7 +175,7 @@ personal build if necessary; a neutral release does not contain your private art
 | An error occurs after writing has begun, or the MCU finishes but the assets do not | Keep the package, backup and exact error. Treat it as an incomplete update. If compatible firmware reconnects, recheck and retry the complete package. Otherwise use the native recovery procedure below. |
 
 Download and extract the release's
-[firmware source archive](https://github.com/amirhadzi/rt950-web/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
+[firmware source archive](https://github.com/amirhadzi/rt950-community/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
 then read its **`docs/install-recovery.md`** for the native cable updater, a
 backup-aware dry run and recovery steps. Use the matching source/recovery guide
 for a different release. A complete return to stock uses the original backup
