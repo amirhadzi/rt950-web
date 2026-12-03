@@ -1,3 +1,42 @@
+// Fetch decodes HTTP compression before exposing the body stream. Content-Length
+// can describe compressed wire bytes; verify the actual decoded package instead.
+export async function readFirmwareDownload(response, expectedBytes) {
+  if (!Number.isSafeInteger(expectedBytes) || expectedBytes < 1 ||
+      expectedBytes > 8 * 1024 * 1024)
+    throw new Error("Invalid firmware download size.");
+  if (!response.ok)
+    throw new Error(`Firmware download failed (${response.status}).`);
+  const reader = response.body?.getReader();
+  if (!reader)
+    throw new Error("Streaming downloads are unavailable. Select a local package.");
+  let total = 0;
+  const chunks = [];
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > expectedBytes)
+        throw new Error("Firmware download exceeds the verified size.");
+      chunks.push(value);
+    }
+    if (total !== expectedBytes)
+      throw new Error("Firmware download size differs from the release catalog.");
+  } catch (error) {
+    try { await reader.cancel(); } catch { /* Preserve the original failure. */ }
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+  const result = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
+}
+
 export function validateCatalog(value, baseUrl) {
   if (
     !value ||

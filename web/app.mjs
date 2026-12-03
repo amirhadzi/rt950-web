@@ -7,7 +7,7 @@ import {
   parseFrequencies,
   parseSurvey,
 } from "./js/observations.mjs";
-import { validateCatalog } from "./js/catalog.mjs";
+import { validateCatalog, readFirmwareDownload } from "./js/catalog.mjs";
 import { DemoRadio } from "./js/demo.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -558,43 +558,7 @@ async function releases() {
         button.addEventListener("click", () =>
           action(async () => {
             const response = await fetch(asset.url, { cache: "no-store" });
-            if (!response.ok)
-              throw new Error(`Firmware download failed (${response.status}).`);
-            const size = Number(response.headers.get("content-length"));
-            if (size && size !== asset.bytes)
-              throw new Error(
-                "Firmware download size differs from the release catalog.",
-              );
-            const reader = response.body?.getReader();
-            if (!reader)
-              throw new Error(
-                "Streaming downloads are unavailable. Select a local package.",
-              );
-            let total = 0;
-            const chunks = [];
-            try {
-              while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                total += value.byteLength;
-                if (total > asset.bytes || total > MAX_FILE)
-                  throw new Error(
-                    "Firmware download exceeds the verified size.",
-                  );
-                chunks.push(value);
-              }
-            } catch (e) {
-              await reader.cancel();
-              throw e;
-            } finally {
-              reader.releaseLock();
-            }
-            const bytes = new Uint8Array(total);
-            let offset = 0;
-            for (const c of chunks) {
-              bytes.set(c, offset);
-              offset += c.length;
-            }
+            const bytes = await readFirmwareDownload(response, asset.bytes);
             await loadFirmware(bytes.buffer, asset.name, asset);
           }),
         );

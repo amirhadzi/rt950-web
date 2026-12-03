@@ -6,9 +6,11 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { gzipSync } from "node:zlib";
 import {
   firmware as syntheticFirmware,
   backupArchive,
+  hash,
 } from "../test/firmware-fixtures.mjs";
 
 const entry = process.env.RT950_PLAYWRIGHT_ENTRY;
@@ -18,6 +20,19 @@ const { chromium } = await import(
 const root = path.resolve(process.argv[2] || "out/web-client");
 const output = path.resolve(process.argv[3] || "out/web-browser-checks");
 await fs.mkdir(output, { recursive: true });
+const releaseBytes = Buffer.from(syntheticFirmware());
+const compressedRelease = gzipSync(releaseBytes);
+assert(compressedRelease.length < releaseBytes.length);
+const releaseAsset = {
+  kind: "rx-game",
+  name: "rt950-community-rx-game-unsigned.ffw",
+  url: "firmware/v-compressed/rt950-community-rx-game-unsigned.ffw",
+  sha256: hash(releaseBytes),
+  bytes: releaseBytes.length,
+  buildId: "0123456789abcdef",
+};
+let serveRelease = false;
+let compressedDownloads = 0;
 const mime = {
   ".html": "text/html",
   ".css": "text/css",
@@ -39,6 +54,36 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const relative = pathname.slice("/radio/".length) || "index.html";
+    if (relative === "catalog.json") {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify({
+        schema: 1,
+        releases: serveRelease ? [{
+          tag: "v-compressed",
+          name: "Synthetic compressed release",
+          publishedAt: "2026-12-03T00:00:00Z",
+          prerelease: true,
+          notesUrl: "https://github.com/example/radio/releases/tag/v-compressed",
+          assets: [releaseAsset],
+        }] : [],
+      }));
+      return;
+    }
+    if (serveRelease && relative === releaseAsset.url) {
+      compressedDownloads++;
+      res.writeHead(200, {
+        "Content-Type": "application/octet-stream",
+        "Content-Encoding": "gzip",
+        // Reproduce Pages: wire length differs from the decoded .ffw size.
+        "Content-Length": compressedRelease.length,
+        "Cache-Control": "no-store",
+      });
+      res.end(compressedRelease);
+      return;
+    }
     const filename = path.resolve(root, relative);
     if (!filename.startsWith(root + path.sep)) {
       res.writeHead(403);
@@ -189,6 +234,36 @@ try {
   assert.equal(await page.locator("#install").isDisabled(), true);
   results.push(
     "Empty release catalog and malformed package never enable installation.",
+  );
+  serveRelease = true;
+  await page.locator("#refresh-releases").click();
+  await page.locator("[data-release-file]").waitFor({ state: "visible" });
+  const responsePromise = page.waitForResponse(
+    (response) => response.url() === new URL(releaseAsset.url, base).href,
+  );
+  await page.locator("[data-release-file]").click();
+  const compressedResponse = await responsePromise;
+  assert.equal(compressedResponse.headers()["content-encoding"], "gzip");
+  assert.equal(
+    Number(compressedResponse.headers()["content-length"]),
+    compressedRelease.length,
+  );
+  await page.waitForFunction(() =>
+    !document.querySelector("#firmware-summary").hidden ||
+    (!document.querySelector("#notice").hidden &&
+      document.querySelector("#notice").classList.contains("error")),
+  );
+  assert.equal(
+    await page.locator("#firmware-summary").isVisible(),
+    true,
+    `Compressed release must validate: ${await page.locator("#notice").innerText()}`,
+  );
+  assert((await page.locator("#firmware-summary").innerText()).includes(releaseAsset.sha256));
+  assert.equal(compressedDownloads, 1);
+  assert.equal(await page.locator("#preflight").isDisabled(), true);
+  assert.equal(await page.locator("#install").isDisabled(), true);
+  results.push(
+    "Same-origin gzip release with compressed Content-Length validates decoded bytes and SHA-256; installation stays gated.",
   );
   await page.waitForFunction(
     () => !document.querySelector("#firmware-file").disabled,

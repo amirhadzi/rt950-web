@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateCatalog } from "../js/catalog.mjs";
+import { validateCatalog, readFirmwareDownload } from "../js/catalog.mjs";
 const asset = {
   kind: "rx-game",
   name: "rt950-community-rx-game-unsigned.ffw",
@@ -47,3 +47,29 @@ test("empty catalog is a real no-release state", () =>
     validateCatalog({ schema: 1, releases: [] }, "https://example.github.io/"),
     [],
   ));
+
+test("firmware counts decoded bytes rather than compressed HTTP Content-Length", async () => {
+  const decoded = new Uint8Array(1234).fill(42);
+  const response = new Response(decoded, {
+    headers: { "content-encoding": "gzip", "content-length": "31" },
+  });
+  assert.deepEqual(await readFirmwareDownload(response, decoded.length), decoded);
+});
+
+test("firmware rejects truncated and oversized decoded downloads", async () => {
+  await assert.rejects(readFirmwareDownload(new Response(new Uint8Array(3)), 4), /differs/);
+  let canceled = false;
+  const response = new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(5)); },
+    cancel() { canceled = true; },
+  }));
+  await assert.rejects(readFirmwareDownload(response, 4), /exceeds/);
+  assert.equal(canceled, true);
+  assert.equal(response.body.locked, false);
+});
+
+test("firmware download rejects HTTP errors and unbounded catalog sizes", async () => {
+  await assert.rejects(readFirmwareDownload(new Response(null, { status: 404 }), 4), /404/);
+  for (const size of [0, -1, NaN, 1.5, 8 * 1024 * 1024 + 1])
+    await assert.rejects(readFirmwareDownload(new Response(), size), /Invalid/);
+});

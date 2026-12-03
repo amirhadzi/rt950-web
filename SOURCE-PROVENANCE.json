@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "source_commit": "7457ac8525c3c217c40d17abe3eb22e2515983f1",
-  "exported_at_utc": "2026-12-03T12:28:57.869905+00:00",
+  "source_commit": "20992343121c9dff10f172ed36faa09cab68431c",
+  "exported_at_utc": "2026-12-03T12:44:21.095406+00:00",
   "description": "Allowlisted browser source snapshot; no firmware repository history or private operator inputs.",
   "source_files": [
     {
@@ -26,13 +26,13 @@
     },
     {
       "path": "web/app.mjs",
-      "sha256": "1c7850929101b7b60d3addfd9f5e75cd45b9af74a754eb108bc5bb3f404fabe9",
-      "bytes": 30136
+      "sha256": "58e156a75dd38c2615b89c397d264094dab89af00cf9f9813e121a44804e7b7d",
+      "bytes": 28835
     },
     {
       "path": "web/browser-tests/smoke.mjs",
-      "sha256": "d633487dcbac09b4195f50a2b7d8497ea4f972e24548f082fca1522fb1ab22e4",
-      "bytes": 9522
+      "sha256": "a3ec94abe402f5870218219ba51c89758495076b411cb2706a51abc9805c490b",
+      "bytes": 12406
     },
     {
       "path": "web/favicon.svg",
@@ -51,8 +51,8 @@
     },
     {
       "path": "web/js/catalog.mjs",
-      "sha256": "8360af1f53198fcea037b42d363ef2ead079b7f752c2914de0a1df7aa38bb30e",
-      "bytes": 1882
+      "sha256": "3cca7b0c60c537cbb208472820ce3edcda62ea9a08427e32f3eb50965b49b3e7",
+      "bytes": 3280
     },
     {
       "path": "web/js/demo.mjs",
@@ -116,8 +116,8 @@
     },
     {
       "path": "web/test/catalog.test.mjs",
-      "sha256": "348a425b9dfb340858d29da54cfb57706c23778a24431241dbfe12662fe744f3",
-      "bytes": 1485
+      "sha256": "79e7027eeb85b27f7e2c03fa34b6c7355fea59ef20e3b4495bb3a0600360a3eb",
+      "bytes": 2696
     },
     {
       "path": "web/test/firmware-fixtures.mjs",
@@ -189,8 +189,8 @@
   ],
   "validation": {
     "client_date": "2026-12-03",
-    "node_tests": 74,
-    "browser": "Chromium 158.0.4370.45; synthetic demo/file parsing and 390-pixel mobile UI, no installation",
+    "node_tests": 77,
+    "browser": "Chromium 158.0.4370.45; synthetic demo, survey/export, gzip firmware download, firmware/backup parsing and 390-pixel UI; no installation",
     "physical_browser_usb_ble_or_flashing_verified": false,
     "firmware_validation_date": "2026-12-02",
     "firmware_source_commit": "5bdfd5cc5665c9a0f641e0e793ea62dcaa1e20b6",
