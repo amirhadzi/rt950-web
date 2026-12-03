@@ -11,6 +11,10 @@ cable. The synthetic demo works without a radio.
 [Web flashing instructions](docs/web-flasher.md) ·
 [Client and hosting guide](docs/web-client.md)
 
+The firmware downloads currently live in this repository. The firmware development
+repository, `rt950-community`, is still private. Its releases cannot serve public
+downloads until the repository and release are public.
+
 **The operator reported successful USB and Bluetooth control on 2026-12-03.**
 Physical browser flashing and the newly added media/tool features still need
 handset testing. Automated tests use synthetic protocol traffic and files,

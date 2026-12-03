@@ -138,6 +138,12 @@ short-lived token with `contents: read`. The token is not forwarded to redirecte
 binary-storage hosts. Downloads use the
 [GitHub release asset API](https://docs.github.com/en/rest/releases/assets).
 
+By default the Pages workflow reads releases from its own repository. The optional
+Actions variable `WEB_FIRMWARE_REPOSITORY=OWNER/REPOSITORY` selects another public
+repository. Leaving it unset or empty keeps the current source. The build uses a
+quoted environment variable; no token is put in browser files. This setting does
+not provide access to a private firmware repository.
+
 Each firmware release supplies `manifest.json`, `SHA256SUMS` (or
 `SHA256SUMS.txt`) and one or both exact filenames:
 
@@ -168,6 +174,16 @@ publication first, from the latest 100 API entries. Metadata is limited to
 downloads from the site's own origin, without GitHub API CORS or a client token.
 
 ## Deployment
+
+For a firmware release in another repository, publish the complete release there,
+then set `WEB_FIRMWARE_REPOSITORY` in the web repository. Open **Actions > Web
+client > Run workflow**, select the reviewed client ref, set `deploy` to `true`
+and choose the release channel. Prereleases need `experimental`.
+
+Releases published elsewhere do not trigger this workflow automatically. Run it
+again after adding, editing or removing an external firmware release. Changing
+the variable alone does not rebuild Pages. **Refresh releases** in the browser
+only rereads the deployed catalog.
 
 The [web workflow](../.github/workflows/web-client.yml) tests pull requests and
 uploads an offline preview without release credentials. Deployment uses the exact

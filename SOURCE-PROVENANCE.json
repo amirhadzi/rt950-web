@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "source_commit": "6694c9c3a8bfb1c2b0e08b40bde39a335c742bfd",
-  "exported_at_utc": "2026-12-03T14:54:27.226262+00:00",
+  "source_commit": "2626cbe7d826bf2b0337d0df7b6c0ff22458cbd0",
+  "exported_at_utc": "2026-12-03T15:18:58.500042+00:00",
   "description": "Allowlisted browser source snapshot; no firmware repository history or private operator inputs.",
   "source_files": [
     {
       "path": ".github/workflows/web-client.yml",
-      "sha256": "def88880d354f9660ba01c911a38f33d2f0745a8cabdcf948d4daeae7bb8741a",
-      "bytes": 3455
+      "sha256": "8f7da92b020d02aae503595570cab82aefe5ffa7ad3ff264ce8531b4ca443309",
+      "bytes": 3553
     },
     {
       "path": "docs/getting-started.md",
@@ -228,13 +228,13 @@
   "standalone_files": [
     {
       "path": "README.md",
-      "sha256": "33e62b887ce41393c7b61e7fbe185060d465491414f0c271ad692b38bb57c92b",
-      "bytes": 4974
+      "sha256": "47134f9756b9422c414619e81127f9639203515a64bf3a84b33b295031a2d49e",
+      "bytes": 5195
     },
     {
       "path": "docs/web-client.md",
-      "sha256": "dbbe6ea408fc36e5b96054a4d8790a5292e28ca86a39076a74b0681155f4c24f",
-      "bytes": 13170
+      "sha256": "1df91f10d880030d774b1786a106301a55d5f45530c4f24aefa74ea3634109d1",
+      "bytes": 14133
     },
     {
       "path": ".gitignore",
@@ -267,6 +267,7 @@
     },
     "physical_browser_flashing_verified": false,
     "new_receive_tools_media_hardware_verified": false,
-    "documentation": "14 public relative documentation links checked; guides checked against current controls; existing Chromium regression passed including all six tabs at 390 pixels."
+    "documentation": "14 public relative documentation links checked; guides checked against current controls; existing Chromium regression passed including all six tabs at 390 pixels.",
+    "release_source_configuration": "Optional WEB_FIRMWARE_REPOSITORY fallback and quoting checked; all 20 hosting tests pass. Variable remains unset, preserving current public downloads."
   }
 }

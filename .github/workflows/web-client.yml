@@ -87,8 +87,9 @@ jobs:
       - name: Build site and verify published neutral firmware
         env:
           GH_TOKEN: ${{ github.token }}
+          WEB_FIRMWARE_REPOSITORY: ${{ vars.WEB_FIRMWARE_REPOSITORY || github.repository }}
           RELEASE_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || vars.WEB_RELEASE_CHANNEL || 'stable' }}
-        run: node web/scripts/build.mjs --output out/web-site --github "$GITHUB_REPOSITORY" --channel "$RELEASE_CHANNEL"
+        run: node web/scripts/build.mjs --output out/web-site --github "$WEB_FIRMWARE_REPOSITORY" --channel "$RELEASE_CHANNEL"
       - uses: actions/configure-pages@v5
         with:
           enablement: false
