@@ -7,7 +7,7 @@ import {
   parseFrequencies,
   parseSurvey,
 } from "./js/observations.mjs";
-import { validateCatalog, readFirmwareDownload } from "./js/catalog.mjs";
+import { validateCatalog, readFirmwareDownload } from "./js/catalog.mjs?v=0.1.0-2";
 import { DemoRadio } from "./js/demo.mjs";
 
 const $ = (id) => document.getElementById(id);

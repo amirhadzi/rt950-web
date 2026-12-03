@@ -166,3 +166,11 @@ behavior, file parsing and desktop/narrow-screen layouts without an installation
 Physical browser USB/BLE/flashing, independently matched live decodes, physical
 display pixels and battery endurance remain unverified. Public fixtures contain
 synthetic data only.
+
+The published HTTPS site was checked on 2026-12-03: both hosted neutral packages
+passed browser size, structure and SHA-256 validation; installation stayed disabled
+without a connected handset and backup. All 77 Node tests and Chromium checks
+passed, including real HTTP gzip downloads, demo controls, survey/export and the
+390-pixel layout. The updated app and catalog module URLs are versioned together
+to avoid loading incompatible cached exports. Reload an already-open client after
+a deployment. No physical radio was opened or flashed by these checks.

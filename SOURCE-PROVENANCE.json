@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "source_commit": "20992343121c9dff10f172ed36faa09cab68431c",
-  "exported_at_utc": "2026-12-03T12:44:21.095406+00:00",
+  "source_commit": "597bafaa25cf9c30f12cb0499f2de8f58af9e129",
+  "exported_at_utc": "2026-12-03T12:46:48.606905+00:00",
   "description": "Allowlisted browser source snapshot; no firmware repository history or private operator inputs.",
   "source_files": [
     {
@@ -26,8 +26,8 @@
     },
     {
       "path": "web/app.mjs",
-      "sha256": "58e156a75dd38c2615b89c397d264094dab89af00cf9f9813e121a44804e7b7d",
-      "bytes": 28835
+      "sha256": "62f94726f435b9da6d75f4ab7b296e9fe96fe6e9222558efa4c06ebb97a53695",
+      "bytes": 28845
     },
     {
       "path": "web/browser-tests/smoke.mjs",
@@ -46,8 +46,8 @@
     },
     {
       "path": "web/index.html",
-      "sha256": "f084c0a0aee64d8ea74e08664d5bef43e826a1bf054bc12cbed648832d1df75a",
-      "bytes": 22340
+      "sha256": "0cb48bf2b3e45c16e4c3c0ddc9e3c3ee15ea1fae006cc8f2da36c69465c68294",
+      "bytes": 22350
     },
     {
       "path": "web/js/catalog.mjs",
@@ -173,8 +173,8 @@
     },
     {
       "path": "docs/web-client.md",
-      "sha256": "ffabb2edd0af6496ea885ea35ec84e9c56246c667110920220190862f70510c4",
-      "bytes": 9528
+      "sha256": "e1892333f4fabb574cea15d6a6084b908092cebd1957d176806cc68838f93636",
+      "bytes": 10087
     },
     {
       "path": ".gitignore",
@@ -195,6 +195,11 @@
     "firmware_validation_date": "2026-12-02",
     "firmware_source_commit": "5bdfd5cc5665c9a0f641e0e793ea62dcaa1e20b6",
     "firmware_implementation_commit": "8a0c2b86fd3b414684ced682f99d7192c10af2d4",
-    "node_update_simulation": "Full update simulation with actual LINK framing"
+    "node_update_simulation": "Full update simulation with actual LINK framing",
+    "live_site": "https://amirhadzi.github.io/rt950-web/",
+    "hosted_packages_verified_in_browser": [
+      "tx-bench",
+      "rx-game"
+    ]
   }
 }
