@@ -1,0 +1,100 @@
+name: Web client
+
+on:
+  pull_request:
+    paths: ['web/**', '.github/workflows/web-client.yml', 'docs/web-client.md', 'notices/**']
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web-client.yml', 'docs/web-client.md', 'notices/**']
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Reviewed client branch, tag or commit to test and deploy
+        required: true
+        default: main
+        type: string
+      deploy:
+        description: Deploy after checks (also requires WEB_PAGES_ENABLED=true)
+        default: false
+        type: boolean
+      channel:
+        description: Firmware release channel (experimental includes published prereleases)
+        default: stable
+        type: choice
+        options: [stable, experimental]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      source_sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Release tags may predate the web client; rebuild the reviewed default
+          # branch on release events. Manual runs can select another reviewed ref.
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event_name == 'release' && github.event.repository.default_branch || github.sha }}
+          persist-credentials: false
+      - id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test browser modules and packaging boundaries
+        run: node --test web/test/*.test.mjs
+      - name: Build offline preview with no release credentials
+        run: node web/scripts/build.mjs --output out/web-preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-client-preview
+          path: out/web-preview/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: checks
+    # No PR deployment and no implicit publication from this private repository.
+    if: >-
+      vars.WEB_PAGES_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.deploy) ||
+       github.event_name == 'push' || github.event_name == 'release')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: web-client-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.checks.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build site and verify published neutral firmware
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || vars.WEB_RELEASE_CHANNEL || 'stable' }}
+        run: node web/scripts/build.mjs --output out/web-site --github "$GITHUB_REPOSITORY" --channel "$RELEASE_CHANNEL"
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: false
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/web-site/
+      - name: Deploy static site
+        id: deployment
+        uses: actions/deploy-pages@v4

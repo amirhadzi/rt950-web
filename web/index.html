@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0b1113" />
+    <meta
+      name="description"
+      content="Connect, control and update your RT-950 Pro directly from Chrome. A local-first community radio client."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>RT950 Web · Radio workspace</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#control" aria-label="RT950 Web home"
+        ><span class="brand-mark" aria-hidden="true">R<span>F</span></span
+        ><span
+          >RT950 <b>WEB</b><small>COMMUNITY RADIO WORKSPACE</small></span
+        ></a
+      >
+      <div class="connection-status">
+        <span id="connection-dot" class="status-dot"></span
+        ><span id="connection-label">Not connected</span>
+      </div>
+      <div class="connect-actions">
+        <button id="connect-serial" class="primary">
+          Connect cable <span aria-hidden="true">↗</span></button
+        ><button id="connect-ble">Bluetooth</button
+        ><button id="disconnect" hidden>Disconnect</button>
+      </div>
+    </header>
+    <div id="support-note" class="support-note" hidden></div>
+    <div class="shell">
+      <aside class="sidebar">
+        <span class="eyebrow">WORKSPACE</span>
+        <nav aria-label="Workspace">
+          <button
+            class="nav-item active"
+            data-tab="control"
+            aria-current="page"
+          >
+            <span aria-hidden="true">⌁</span> Radio control
+            <small>01</small></button
+          ><button class="nav-item" data-tab="survey">
+            <span aria-hidden="true">▥</span> Survey <small>02</small></button
+          ><button class="nav-item" data-tab="firmware">
+            <span aria-hidden="true">⇅</span> Firmware <small>03</small>
+          </button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="local-badge">
+            <span class="status-dot on"></span> LOCAL CONNECTION
+          </div>
+          <p>Radio data stays in this browser. No account. No cloud relay.</p>
+          <button id="demo" class="text-button">
+            Explore a demo <span aria-hidden="true">→</span>
+          </button>
+          <details class="connection-options">
+            <summary>Connection help</summary>
+            <p>
+              Chrome on desktop supports USB serial. Enable Bluetooth on the
+              radio for BLE control. Close other apps using the programming
+              cable.
+            </p>
+            <label
+              >Radio PIN, if enabled<input
+                id="pin"
+                type="password"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="16"
+                placeholder="Optional"
+            /></label>
+            <p>
+              Radio menu: Bluetooth <b>0 9 2 1</b>. Cable port: Auto or Link
+              under <b>0 9 2 3</b>.
+            </p>
+          </details>
+        </div>
+      </aside>
+      <main>
+        <div
+          id="notice"
+          class="notice"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></div>
+        <section
+          id="tab-control"
+          class="tab-panel"
+          aria-labelledby="control-title"
+        >
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">YOUR RADIO, IN REACH</span>
+              <h1 id="control-title">
+                Radio control<span class="accent">.</span>
+              </h1>
+              <p>See the receiver state. Tune a channel. Keep listening.</p>
+            </div>
+            <button id="refresh" data-radio>
+              Refresh readback <span aria-hidden="true">↻</span>
+            </button>
+          </div>
+          <div class="control-grid">
+            <section class="panel radio-panel" aria-label="Radio readback">
+              <div class="panel-heading">
+                <h2>Receiver</h2>
+                <span id="screen-name" class="tag">OFFLINE</span>
+              </div>
+              <div id="radio-display" class="radio-display">
+                <div class="empty-display">
+                  <span class="signal-icon" aria-hidden="true">▁▂▄▆</span>
+                  <h3>Ready when you are</h3>
+                  <p>
+                    Connect your RT-950 Pro by cable or Bluetooth to see its
+                    live state.
+                  </p>
+                  <span class="micro-label">USB UART / COM · BLUETOOTH LE</span>
+                </div>
+              </div>
+              <details class="readback-detail">
+                <summary>More radio text</summary>
+                <pre id="full-readback"></pre>
+              </details>
+              <div class="readback-footer">
+                <span
+                  ><span class="status-dot" id="readback-dot"></span>
+                  <span id="last-read">Waiting for a connection</span></span
+                ><span>TEXT READBACK</span>
+              </div>
+            </section>
+            <section class="panel keypad-panel">
+              <div class="panel-heading">
+                <h2>Handset controls</h2>
+                <label class="switch-label"
+                  ><input id="long-press" type="checkbox" /> Long press</label
+                >
+              </div>
+              <div class="keypad" id="keypad">
+                <button data-key="MENU" data-radio>MENU</button
+                ><button data-key="UP" data-radio aria-label="Up">↑</button
+                ><button data-key="BACK" data-radio>BACK</button
+                ><button data-key="LEFT" data-radio aria-label="Left">←</button
+                ><button data-key="SLOT" data-radio>A/B/C</button
+                ><button data-key="RIGHT" data-radio aria-label="Right">
+                  →</button
+                ><button data-key="1" data-radio>1</button
+                ><button data-key="2" data-radio>2</button
+                ><button data-key="3" data-radio>3</button
+                ><button data-key="4" data-radio>4</button
+                ><button data-key="5" data-radio>5</button
+                ><button data-key="6" data-radio>6</button
+                ><button data-key="7" data-radio>7</button
+                ><button data-key="8" data-radio>8</button
+                ><button data-key="9" data-radio>9</button
+                ><button data-key="STAR" data-radio>＊</button
+                ><button data-key="0" data-radio>0</button
+                ><button data-key="HASH" data-radio>#</button>
+              </div>
+              <div class="knob-row">
+                <button
+                  data-knob="-1"
+                  data-radio
+                  aria-label="Turn knob anticlockwise"
+                >
+                  ↶</button
+                ><span>TUNING KNOB</span
+                ><button
+                  data-knob="1"
+                  data-radio
+                  aria-label="Turn knob clockwise"
+                >
+                  ↷</button
+                ><button data-key="DOWN" data-radio aria-label="Down">↓</button>
+              </div>
+            </section>
+          </div>
+          <div class="lower-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Tune receiver</h2>
+                <span class="tag">10 Hz GRID</span>
+              </div>
+              <form id="tune-form">
+                <div class="field-row">
+                  <label
+                    >Slot<select id="tune-slot">
+                      <option>A</option>
+                      <option>B</option>
+                      <option>C</option>
+                    </select></label
+                  ><label class="grow"
+                    >Frequency <span>MHz</span
+                    ><input
+                      id="frequency"
+                      type="text"
+                      inputmode="decimal"
+                      value="145.50000"
+                      required /></label
+                  ><label
+                    >Mode<select id="tune-mode">
+                      <option>NFM</option>
+                      <option>FM</option>
+                      <option>AM</option>
+                    </select></label
+                  >
+                </div>
+                <button type="submit" class="primary" data-radio>
+                  Apply tuning
+                </button>
+              </form>
+              <div class="shortcut-row">
+                <button id="go-home" data-radio>Home</button
+                ><button id="go-pages" data-radio>Pager inbox</button
+                ><button id="go-quality" data-radio>RX quality</button>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Connection details</h2>
+                <span class="tag" id="transport-tag">—</span>
+              </div>
+              <dl class="facts">
+                <div>
+                  <dt>Firmware</dt>
+                  <dd id="info-version">—</dd>
+                </div>
+                <div>
+                  <dt>Build</dt>
+                  <dd id="info-build">—</dd>
+                </div>
+                <div>
+                  <dt>Active receiver</dt>
+                  <dd id="info-active">—</dd>
+                </div>
+                <div>
+                  <dt>Transmit state</dt>
+                  <dd id="info-tx">—</dd>
+                </div>
+              </dl>
+              <p class="muted small">
+                The readback describes the radio's interface. Games and other
+                graphics require the physical screen.
+              </p>
+            </section>
+          </div>
+          <details class="panel diagnostics">
+            <summary>Reception diagnostics</summary>
+            <p class="muted small">
+              Counters describe their recorded windows. Headers and frame
+              attempts do not establish decoded messages.
+            </p>
+            <pre id="diagnostics">
+Connect and refresh to read the current diagnostics.</pre>
+          </details>
+        </section>
+        <section
+          id="tab-survey"
+          class="tab-panel"
+          aria-labelledby="survey-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">OBSERVE, THEN COMPARE</span>
+              <h1 id="survey-title">
+                Channel survey<span class="accent">.</span>
+              </h1>
+              <p>
+                Sequential receiver measurements, with the gaps kept visible.
+              </p>
+            </div>
+            <span id="survey-state" class="tag">STOPPED</span>
+          </div>
+          <div class="survey-layout">
+            <section class="panel survey-settings">
+              <div class="panel-heading">
+                <h2>Survey plan</h2>
+                <span class="tag">1–16 CHANNELS</span>
+              </div>
+              <form id="survey-form">
+                <label
+                  >Frequencies in MHz<textarea
+                    id="survey-frequencies"
+                    rows="6"
+                    spellcheck="false"
+                  >
+145.50000
+145.51250
+145.52500
+145.53750</textarea>
+                </label>
+                <div class="field-row">
+                  <label
+                    >Dwell <span>ms</span
+                    ><input
+                      id="dwell"
+                      type="number"
+                      min="250"
+                      max="10000"
+                      step="50"
+                      value="1000" /></label
+                  ><label
+                    >Busy threshold <span>dBm</span
+                    ><input
+                      id="threshold"
+                      type="number"
+                      min="-160"
+                      max="20"
+                      value="-100"
+                  /></label>
+                </div>
+                <button class="primary" type="submit" data-radio>
+                  Start survey</button
+                ><button id="survey-stop" type="button" data-radio>Stop</button>
+              </form>
+              <p class="muted small">
+                Select slot A or B and turn Pager mode off before starting. The
+                radio restores its pre-survey tuning when stopped. Stop before
+                leaving; a lost connection does not stop the survey.
+              </p>
+              <div class="field-row">
+                <button id="select-a" data-radio>Select A</button
+                ><button id="pager-off" data-radio>Pager off</button
+                ><button id="pager-on" data-radio>Pager on</button>
+              </div>
+            </section>
+            <section class="panel survey-results">
+              <div class="panel-heading">
+                <h2>Observation history</h2>
+                <span class="tag">POLLED SNAPSHOTS</span>
+              </div>
+              <div class="waterfall-wrap">
+                <canvas
+                  id="waterfall"
+                  width="900"
+                  height="280"
+                  aria-label="Channel signal strength from recent accepted survey snapshots"
+                ></canvas>
+                <div class="waterfall-key">
+                  <span>No new observation ▧</span
+                  ><span>Weak <i></i> Strong</span>
+                </div>
+              </div>
+              <div class="survey-metrics">
+                <div>
+                  <strong id="sample-count">0</strong
+                  ><span>ACCEPTED SAMPLES</span>
+                </div>
+                <div>
+                  <strong id="observed-time">0 s</strong
+                  ><span>OBSERVED EXPOSURE</span>
+                </div>
+                <div>
+                  <strong id="gap-count">0</strong><span>CAPTURE GAPS</span>
+                </div>
+              </div>
+              <p id="survey-caption" class="muted small">
+                Start or read a survey to collect observations. Each row is a
+                browser poll, not a simultaneous spectrum scan.
+              </p>
+              <button id="survey-read" data-radio>Read current survey</button>
+            </section>
+          </div>
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Channel records</h2>
+              <div>
+                <button id="export-jsonl">Export JSONL</button
+                ><button id="export-csv">Export latest CSV</button
+                ><button id="clear-capture">Clear local capture</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Channel</th>
+                    <th>MHz</th>
+                    <th>Peak dBm</th>
+                    <th>Observed</th>
+                    <th>Busy</th>
+                    <th>Samples</th>
+                    <th>Visits</th>
+                    <th>Gaps</th>
+                  </tr>
+                </thead>
+                <tbody id="survey-rows">
+                  <tr>
+                    <td colspan="8" class="table-empty">
+                      No observations yet.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="small muted">
+              Capture history is bounded to 2,000 records. Exports identify
+              discarded history and counter resets. CSV contains the latest
+              cumulative counters for the current epoch.
+            </p>
+          </section>
+        </section>
+        <section
+          id="tab-firmware"
+          class="tab-panel"
+          aria-labelledby="firmware-title"
+          hidden
+        >
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">MAINTAIN YOUR RADIO</span>
+              <h1 id="firmware-title">
+                Firmware updates<span class="accent">.</span>
+              </h1>
+              <p>
+                Review the package. Verify your backup. Update over the cable.
+              </p>
+            </div>
+            <span class="tag">CABLE REQUIRED</span>
+          </div>
+          <div class="notice static">
+            This updater supports radios already running compatible community
+            firmware. A first installation from stock needs the existing backup
+            and migration workflow.
+            <a
+              href="https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Initial installation guide ↗</a
+            >
+          </div>
+          <section class="panel">
+            <div class="panel-heading">
+              <h2><span class="step">01</span> Choose firmware</h2>
+              <button id="refresh-releases">Refresh releases</button>
+            </div>
+            <div id="releases" class="release-list">
+              <p class="muted">Loading the release catalog…</p>
+            </div>
+            <div class="file-row">
+              <label
+                >Or open a local community package<input
+                  id="firmware-file"
+                  type="file"
+                  accept=".ffw" /></label
+              ><span class="muted small"
+                >Files are read locally and are never uploaded.</span
+              >
+            </div>
+            <div id="firmware-summary" class="file-summary" hidden></div>
+            <p class="muted small">
+              Public images have neutral artwork and defaults. Use your own
+              compatible personal package to retain compiled boot artwork,
+              themes and game assets.
+            </p>
+          </section>
+          <section class="panel">
+            <div class="panel-heading">
+              <h2><span class="step">02</span> Verify your recovery backup</h2>
+            </div>
+            <label
+              >Whole-radio backup from this handset<input
+                id="backup-file"
+                type="file"
+                accept=".fbin,.bin"
+            /></label>
+            <details class="backup-companions">
+              <summary>Companion files for a raw SPI backup</summary>
+              <div class="field-row">
+                <label
+                  >Original marker.bin<input
+                    id="marker-file"
+                    type="file"
+                    accept=".bin" /></label
+                ><label
+                  >Original icons.bin<input
+                    id="icons-file"
+                    type="file"
+                    accept=".bin"
+                /></label>
+              </div>
+            </details>
+            <div id="backup-summary" class="file-summary" hidden></div>
+            <label class="check-label"
+              ><input id="same-radio" type="checkbox" /> This is the original
+              backup for the radio I am updating.</label
+            ><label class="check-label"
+              ><input id="allow-unsigned" type="checkbox" /> I intend to install
+              this unsigned community firmware.</label
+            >
+          </section>
+          <section class="panel">
+            <div class="panel-heading">
+              <h2><span class="step">03</span> Check and install</h2>
+            </div>
+            <p class="muted">
+              Keep this same radio powered and connected throughout the update.
+              Do not swap radios on the cable. The package's MCU image and SPI
+              parts must all finish successfully.
+            </p>
+            <div class="install-actions">
+              <button id="preflight" class="primary">Check compatibility</button
+              ><button id="install" class="danger" disabled>
+                Install verified package</button
+              ><button id="cancel-update" hidden>Cancel before writing</button>
+            </div>
+            <div id="preflight-summary" class="file-summary" hidden></div>
+            <div id="update-progress" hidden>
+              <div class="progress-heading">
+                <strong id="progress-stage">Preparing</strong
+                ><span id="progress-percent">0%</span>
+              </div>
+              <progress id="flash-progress" max="100" value="0"></progress>
+              <p id="progress-message" role="status"></p>
+            </div>
+          </section>
+        </section>
+        <details class="panel session-log">
+          <summary>
+            Session activity <span id="activity-count" class="tag">0</span>
+          </summary>
+          <ol id="activity"></ol>
+          <button id="clear-activity">Clear activity</button>
+        </details>
+        <footer>
+          <span
+            >RT950 WEB <span class="footer-separator">/</span> Experimental
+            community client</span
+          ><a
+            href="https://github.com/amirhadzi/rt950-web"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Project on GitHub ↗</a
+          >
+          <details>
+            <summary>Notices</summary>
+            <p>
+              Unofficial, built from Ferrite; not supported by the Ferrite
+              project. Required Notice: Copyright 2026 Alex Harvey
+              (https://ferritefw.dev).
+              <a href="./notices/LICENSE.md">License</a> ·
+              <a href="./notices/THIRD-PARTY-LICENSES.md"
+                >Third-party notices</a
+              >
+              · <a href="./notices/TRADEMARKS.md">Trademark terms</a>
+            </p>
+          </details>
+        </footer>
+      </main>
+    </div>
+    <noscript
+      >This client requires JavaScript to connect to the radio. No connection is
+      made without selecting a device.</noscript
+    >
+  </body>
+</html>

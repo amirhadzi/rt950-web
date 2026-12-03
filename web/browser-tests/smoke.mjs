@@ -1,0 +1,282 @@
+// Optional real-browser checks. Install Playwright in your development environment;
+// set RT950_PLAYWRIGHT_ENTRY to its module entry when it is not locally installed.
+// No device chooser is accepted and no physical radio is opened by these checks.
+import assert from "node:assert/strict";
+import http from "node:http";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  firmware as syntheticFirmware,
+  backupArchive,
+} from "../test/firmware-fixtures.mjs";
+
+const entry = process.env.RT950_PLAYWRIGHT_ENTRY;
+const { chromium } = await import(
+  entry ? pathToFileURL(entry).href : "playwright"
+);
+const root = path.resolve(process.argv[2] || "out/web-client");
+const output = path.resolve(process.argv[3] || "out/web-browser-checks");
+await fs.mkdir(output, { recursive: true });
+const mime = {
+  ".html": "text/html",
+  ".css": "text/css",
+  ".mjs": "text/javascript",
+  ".js": "text/javascript",
+  ".json": "application/json",
+  ".svg": "image/svg+xml",
+  ".md": "text/plain",
+};
+const server = http.createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(
+      new URL(req.url, "http://localhost").pathname,
+    );
+    // Exercise a project Pages URL, rather than only a domain-root deployment.
+    if (!pathname.startsWith("/radio/")) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const relative = pathname.slice("/radio/".length) || "index.html";
+    const filename = path.resolve(root, relative);
+    if (!filename.startsWith(root + path.sep)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    const data = await fs.readFile(filename);
+    res.writeHead(200, {
+      "Content-Type":
+        mime[path.extname(filename)] || "application/octet-stream",
+    });
+    res.end(data);
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const base = `http://127.0.0.1:${server.address().port}/radio/`;
+let browser;
+const results = [];
+try {
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.RT950_BROWSER_CHANNEL
+      ? { channel: process.env.RT950_BROWSER_CHANNEL }
+      : {}),
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1050 },
+    acceptDownloads: true,
+  });
+  const page = await context.newPage();
+  const errors = [],
+    failed = [],
+    external = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`);
+  });
+  page.on("request", (r) => {
+    if (!r.url().startsWith(base) && !r.url().startsWith("blob:"))
+      external.push(r.url());
+  });
+  await page.goto(base);
+  await page.locator("#demo").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#install").isDisabled(), true);
+  await page.screenshot({
+    path: path.join(output, "desktop-offline.png"),
+    fullPage: true,
+  });
+  await page.locator("#demo").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#connection-label").textContent.includes("Demo"),
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#refresh").disabled,
+  );
+  assert.match(await page.locator("#radio-display").innerText(), /145.50000/);
+  await page.locator('[data-key="MENU"]').click();
+  await page.waitForFunction(
+    () => document.querySelector("#screen-name").textContent === "Menu",
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#go-home").disabled,
+  );
+  await page.locator("#go-home").click();
+  await page.waitForFunction(
+    () => document.querySelector("#screen-name").textContent === "Home",
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#refresh").disabled,
+  );
+  await page.locator("#frequency").fill("145.60000");
+  await page.locator('#tune-form button[type="submit"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector("#radio-display").textContent.includes("145.60000"),
+  );
+  results.push("Demo connects, keypad/Home and tuning update readback.");
+  await page.screenshot({
+    path: path.join(output, "desktop-control.png"),
+    fullPage: true,
+  });
+  await page.locator('[data-tab="survey"]').click();
+  await page.locator("#dwell").fill("250");
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('#survey-form button[type="submit"]').disabled,
+  );
+  await page.locator('#survey-form button[type="submit"]').click();
+  await page.waitForFunction(
+    () => document.querySelector("#survey-state").textContent === "RUNNING",
+  );
+  await page.waitForFunction(
+    () =>
+      Number(
+        document.querySelector("#sample-count").textContent.replaceAll(",", ""),
+      ) > 0,
+  );
+  const downloadPromise = page.waitForEvent("download");
+  await page.locator("#export-jsonl").click();
+  const download = await downloadPromise;
+  const downloaded = path.join(output, "synthetic-observations.jsonl");
+  await download.saveAs(downloaded);
+  const records = (await fs.readFile(downloaded, "utf8"))
+    .trim()
+    .split("\n")
+    .map(JSON.parse);
+  assert(
+    records.some(
+      (r) =>
+        r.kind === "snapshot" &&
+        r.rows.length === 4 &&
+        r.synthetic === true &&
+        r.source === "demo",
+    ),
+  );
+  await page.locator("#survey-stop").click();
+  await page.waitForFunction(
+    () => document.querySelector("#survey-state").textContent === "STOPPED",
+  );
+  results.push(
+    "Survey starts, produces bounded records, exports JSONL and stops.",
+  );
+  await page.screenshot({
+    path: path.join(output, "desktop-survey.png"),
+    fullPage: true,
+  });
+  await page.locator('[data-tab="firmware"]').click();
+  assert.equal(await page.locator("#preflight").isDisabled(), true);
+  assert.equal(await page.locator("#install").isDisabled(), true);
+  assert.match(
+    await page.locator("#releases").innerText(),
+    /No firmware releases|catalog is not available/,
+  );
+  await page
+    .locator("#firmware-file")
+    .setInputFiles({
+      name: "invalid.ffw",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("invalid package"),
+    });
+  await page.waitForFunction(
+    () =>
+      !document.querySelector("#notice").hidden &&
+      document.querySelector("#notice").classList.contains("error"),
+  );
+  assert.equal(await page.locator("#install").isDisabled(), true);
+  results.push(
+    "Empty release catalog and malformed package never enable installation.",
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#firmware-file").disabled,
+  );
+  await page
+    .locator("#firmware-file")
+    .setInputFiles({
+      name: "synthetic.ffw",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(syntheticFirmware()),
+    });
+  await page.waitForFunction(
+    () => !document.querySelector("#firmware-summary").hidden,
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#backup-file").disabled,
+  );
+  await page
+    .locator("#backup-file")
+    .setInputFiles({
+      name: "synthetic.fbin",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(backupArchive()),
+    });
+  await page.waitForFunction(
+    () => !document.querySelector("#backup-summary").hidden,
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#same-radio").disabled,
+  );
+  await page.locator("#same-radio").check();
+  await page.locator("#allow-unsigned").check();
+  assert.equal(await page.locator("#preflight").isDisabled(), true);
+  assert.equal(await page.locator("#install").isDisabled(), true);
+  results.push(
+    "Real browser validates synthetic firmware/backup ZIPs but demo cannot pass cable preflight.",
+  );
+  await page.locator('[data-tab="survey"]').click();
+  await page.locator('#survey-form button[type="submit"]').click();
+  await page.waitForFunction(
+    () => document.querySelector("#survey-state").textContent === "RUNNING",
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#disconnect").disabled,
+  );
+  await page.locator("#disconnect").click();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#connection-label").textContent ===
+      "Not connected",
+  );
+  assert.match(
+    await page.locator("#activity").textContent(),
+    /Browser-started survey stopped before disconnect/,
+  );
+  assert.equal(await page.locator("#refresh").isDisabled(), true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-tab="control"]').click();
+  const dimensions = await page.evaluate(() => ({
+    viewport: innerWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  assert(
+    dimensions.scroll <= dimensions.viewport + 1,
+    JSON.stringify(dimensions),
+  );
+  await page.screenshot({
+    path: path.join(output, "mobile.png"),
+    fullPage: true,
+  });
+  results.push(
+    "Disconnect disables controls; 390px layout has no horizontal overflow.",
+  );
+  assert.deepEqual(errors, []);
+  assert.deepEqual(failed, []);
+  assert.deepEqual(external, []);
+  results.push(
+    "No JavaScript errors, failed assets or external network requests.",
+  );
+  await fs.writeFile(
+    path.join(output, "results.json"),
+    JSON.stringify({ browser: await browser.version(), results }, null, 2) +
+      "\n",
+  );
+  console.log(
+    JSON.stringify({ browser: await browser.version(), results }, null, 2),
+  );
+} finally {
+  await browser?.close();
+  await new Promise((resolve) => server.close(resolve));
+}

@@ -1,0 +1,160 @@
+# Browser client and hosting
+
+This is an experimental static client. It has no application server, account,
+cloud database or recording upload. Browser USB control, BT513 BLE control and
+physical firmware flashing are not yet validated on a handset. Synthetic host
+and browser tests do not replace that validation.
+
+## Using a radio
+
+Use desktop Chrome over HTTPS or a local preview at `http://localhost`. Connect
+through the browser's device chooser. A programming cable uses Web Serial; close
+other programs holding the port. Browser and operating-system support must be
+checked on the actual computer. See Chrome's
+[Web Serial documentation](https://developer.chrome.com/docs/capabilities/serial).
+
+Bluetooth control uses BT513 BLE service `FFE0` and characteristic `FFE1`, where
+available. It carries control and telemetry only. Bluetooth Classic pairing does
+not supply that service, and firmware updates require the programming cable.
+Web Bluetooth requires a secure context and explicit device selection. See
+[Chrome's Web Bluetooth documentation](https://developer.chrome.com/docs/capabilities/bluetooth).
+
+The updater accepts a compatible installed layout 3. It refuses initial stock
+migration, which requires the native Ferrite Console. Before updating, download
+the [firmware source archive](https://github.com/amirhadzi/rt950-web/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
+extract it, and read `docs/install-recovery.md`. Keep the original same-radio
+backup, MCU marker and menu icons. Do not confuse completing the MCU transfer
+with completing the SPI assets and final restart.
+
+Selected files and device data are processed locally. A backup with a radio UID
+must match the handset; a raw backup without a UID relies on explicit operator
+confirmation. LINK cannot independently read calibration to prove a raw backup's
+ownership. Firmware and backup checks run before writing. The updater checks the
+running MCU's exact build ID before writing SPI assets and after the final
+restart, reads back each SPI part by CRC, and reports an incomplete update on a
+failed stage. Cancellation is disabled once firmware writing begins.
+
+Published images contain neutral community defaults. Personal artwork, station
+profiles and licensed game data belong in an operator's local build. The catalog
+does not supply them. Unsigned firmware requires explicit acknowledgement.
+SHA-256 checks detect corruption and mismatched downloads; they are not digital
+signatures or proof of publisher authenticity.
+
+Page loads and catalog downloads make ordinary HTTPS requests to the host.
+GitHub Pages records visitor IP addresses for security purposes; the client adds
+no analytics or device-data upload service. See
+[GitHub's data-collection explanation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection).
+
+## Build and preview
+
+Use Node 24. The client has no runtime dependencies or bundler:
+
+```sh
+node --test web/test/*.test.mjs
+node web/scripts/build.mjs --output out/web-preview
+python -m http.server 8080 --directory out/web-preview --bind 127.0.0.1
+```
+
+Choose a fresh output directory. The optional Python server is only for local
+preview. Open `http://localhost:8080`; there is no offline service worker. A local
+preview with a local firmware file can operate without internet access. Hosted
+first visits and downloads need the host; do not rely on incidental browser
+caching as an offline installation method.
+
+Optional Chromium checks use `web/browser-tests/smoke.mjs`. Install Playwright in
+your development environment; `RT950_PLAYWRIGHT_ENTRY` can point to its module
+entry if it is not locally installed. Then run:
+
+```sh
+node web/browser-tests/smoke.mjs out/web-preview out/web-browser-checks
+```
+
+These checks use synthetic fixtures, accept no device chooser, and open no radio.
+Screenshots and test output remain under `out/` and are not published.
+
+The builder copies only runtime HTML/CSS/modules, favicon, optional web manifest,
+the three legal notices, generated catalog and verified neutral firmware. It
+rejects included symlinks and hard links. Scripts, tests, arbitrary repository
+files, local captures and operator inputs are excluded from the Pages artifact.
+
+## Release catalog
+
+An offline build produces `{"schema":1,"releases":[]}`. An empty catalog is
+honest: it enables local-file use without inventing a released image. To include
+published neutral firmware:
+
+```sh
+node web/scripts/build.mjs --output out/web-site --github amirhadzi/rt950-web --channel experimental
+```
+
+The build process can read `GH_TOKEN`; browser code cannot. Actions uses its
+short-lived token with `contents: read`. The token is not forwarded to redirected
+binary-storage hosts. Downloads use the
+[GitHub release asset API](https://docs.github.com/en/rest/releases/assets).
+
+Each firmware release supplies `manifest.json`, `SHA256SUMS` (or
+`SHA256SUMS.txt`) and one or both exact filenames:
+
+- `rt950-community-tx-bench-unsigned.ffw`, profile kind `tx-bench`.
+- `rt950-community-rx-game-unsigned.ffw`, profile kind `rx-game`.
+
+The manifest includes `implementation_commit`, `upstream_revision` and `profiles`.
+Each selected profile supplies `firmware_name`, `firmware_sha256` and its
+16-character hexadecimal `build_id`. The builder verifies the manifest checksum,
+manifest/checksum agreement, download sizes and firmware hashes. Invalid metadata
+fails the build. A release without a manifest is treated as non-firmware.
+
+Only neutral profiles are mirrored. The raw manifest, source archive, unrelated
+profiles and metadata are not copied into the site. The source archive and
+notices remain attached to the GitHub release. Checksums share the publisher's
+trust boundary and cannot authenticate a malicious publisher.
+
+`stable` excludes drafts and prereleases. `experimental` includes published
+prereleases, explicitly labeled as such, alongside stable releases. Drafts are
+always excluded. Up to three eligible firmware releases are selected, newest
+publication first, from the latest 100 API entries. Metadata is limited to
+512 KiB per file and firmware to 4 MiB per image.
+
+`catalog.json` has `schema: 1` and `releases`. Each release contains `tag`, `name`,
+`publishedAt`, `prerelease`, `notesUrl` and `assets`. Each asset contains `name`,
+`url`, `sha256`, `bytes`, `kind` and `buildId`. URLs are relative paths of the form
+`firmware/<tag>/<neutral-filename>.ffw`. The browser validates catalog entries and
+downloads from the site's own origin, without GitHub API CORS or a client token.
+
+## Deployment
+
+The [web workflow](../.github/workflows/web-client.yml) tests pull requests and
+uploads an offline preview without release credentials. Deployment uses the exact
+tested commit. Enable GitHub Pages with **GitHub Actions** as its publishing
+source, then set `WEB_PAGES_ENABLED=true`. The initial prerelease needs
+`WEB_RELEASE_CHANNEL=experimental`; the default channel is `stable`.
+
+After enablement, pushes to `main` affecting the client/workflow/guide/notices and
+published releases deploy. A manual run selects a reviewed `ref`, channel and
+`deploy: true`; manual deployment defaults to off. Release events rebuild the
+default-branch client rather than requiring old firmware tags to contain it.
+Deleting or editing release assets requires a manual deployment to refresh the
+catalog. The `github-pages` environment can require review. See
+[GitHub's Pages workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+GitHub Free supports Pages for public repositories; private-repository Pages
+requires an eligible paid plan. There is no application-server subscription, but
+GitHub's plan, bandwidth, storage and Actions limits still apply. See
+[Pages availability](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+and [usage limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+## Evidence and limits
+
+Firmware validation was completed on 2026-12-02. The source archive contains
+`docs/reception-update-verification.md` and `docs/reception-update-handset.md` with
+exact implementation IDs, build checks, resource budgets and limited handset
+observations. Those reports do not establish browser flashing or reception
+performance for every neutral profile.
+
+Client tests dated 2026-12-03 cover synthetic protocol traffic, update failures,
+file bounds, package hashes, backup/UID checks, static packaging and a full update
+simulation in Node with actual LINK framing. Separate Chromium checks cover demo
+behavior, file parsing and desktop/narrow-screen layouts without an installation.
+Physical browser USB/BLE/flashing, independently matched live decodes, physical
+display pixels and battery endurance remain unverified. Public fixtures contain
+synthetic data only.
