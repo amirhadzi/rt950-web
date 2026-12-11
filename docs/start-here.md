@@ -9,7 +9,7 @@ use a published download.
 | The radio still has its original stock firmware | [First installation](#first-installation-from-stock), using the native Ferrite Console app. |
 | Compatible community firmware is already installed | [Update over USB](#update-over-usb). The compatibility check must pass before writing. |
 | An update failed or the radio no longer connects | [Recovery](#recovery). Keep the error and your original backup. |
-| You are unsure which firmware is installed | Check the handset's About screen. [Ask the community](https://github.com/amirhadzi/rt950-community/issues/new) before installing. |
+| You are unsure which firmware is installed | Check the handset's About screen. [Ask the community](https://github.com/amirhadzi/rt950-community/issues/new/choose) before installing. |
 
 The website has the same routes: [Start here](https://amirhadzi.github.io/rt950-web/#start),
 [First install](https://amirhadzi.github.io/rt950-web/#first-install),
@@ -28,11 +28,14 @@ before downloading. Select by the features you need, not just the filename.
 
 - **v0.3.0-experimental: D-STAR + C4FM station data.** Normal analogue transmit
   support, digital callsigns/text/supported position reports, and an experimental
-  144 MHz clock. It does not decode digital speech. Live D-STAR reception on the
+  144 MHz processor clock. This is the processor speed, not an RF band or tuning
+  frequency. It does not decode digital speech. Live D-STAR reception on the
   handset remains unverified. See the [community test guide](https://github.com/amirhadzi/rt950-community/blob/main/docs/dstar-community-testing.md).
-- **Earlier experimental profiles:** `tx-bench` includes analogue transmission
+- **[v0.2.0-experimental](https://github.com/amirhadzi/rt950-community/releases/tag/v0.2.0-experimental): C4FM station data.**
+  This earlier profile receives C4FM data without the new D-STAR decoder.
+- **v0.1.0 experimental profiles:** `tx-bench` includes analogue transmission
   and diagnostics; `rx-game` is receive-only with an original test-room game.
-  They remain available for their documented uses and are not the new D-STAR image.
+  They remain available for their documented uses.
 
 All listed releases are experimental. Public images have neutral artwork and
 no personal callsign or repeater directory. To retain compiled personal artwork,
@@ -103,7 +106,7 @@ change that number yourself.
    channels, settings and the physical screen. Keep the package and outcome with
    your private recovery records.
 
-If you have no reliable original backup, stop here and [ask for help](https://github.com/amirhadzi/rt950-community/issues/new).
+If you have no reliable original backup, stop here and [ask for help](https://github.com/amirhadzi/rt950-community/issues/new/choose).
 The browser cannot recreate the original stock backup from an already modified
 radio. Files selected in the client stay in your browser; they are not uploaded.
 
@@ -132,8 +135,8 @@ to bypass a refusal.
 
 ## Get help or report a problem
 
-- [Website, cable/Bluetooth connection or browser-update problem](https://github.com/amirhadzi/rt950-web/issues/new)
-- [Community firmware, handset behaviour or installation question](https://github.com/amirhadzi/rt950-community/issues/new)
+- [Website, cable/Bluetooth connection or browser-update problem](https://github.com/amirhadzi/rt950-web/issues/new/choose)
+- [Community firmware, handset behaviour or installation question](https://github.com/amirhadzi/rt950-community/issues/new/choose)
 - [D-STAR reception test results](https://github.com/amirhadzi/rt950-community/issues/16)
 
 Say what you tried, what happened, and the exact error. Include your computer's

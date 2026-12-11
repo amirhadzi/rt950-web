@@ -23,8 +23,9 @@ cable. The synthetic demo works without a radio.
 
 The v0.3.0-experimental station-data image adds D-STAR and C4FM callsigns, text
 and supported position reports. It retains analogue transmission, uses an
-experimental 144 MHz clock and has no digital speech codec. Live D-STAR
-reception remains unverified. Earlier profiles remain available; read
+experimental 144 MHz processor clock and has no digital speech codec. Live D-STAR
+reception remains unverified. The earlier v0.2 C4FM-only and v0.1 bench/game
+profiles remain available; read
 [Choose a firmware image](docs/start-here.md#choose-a-firmware-image) before selecting one.
 
 Firmware source and releases live in
@@ -78,7 +79,7 @@ build tools and verification reports; its relative links work after extraction.
 
 Neutral downloads include `tx-bench` (transmit plus diagnostics), `rx-game`
 (receive-only with an original synthetic testroom), and experimental station-data
-profiles for C4FM or D-STAR/C4FM. The station-data profiles use a 144 MHz clock,
+profiles for C4FM or D-STAR/C4FM. The station-data profiles use a 144 MHz processor clock,
 retain analogue transmission and receive digital data without digital voice.
 Personal station assets and licensed E1M1 data are not included. Firmware host
 tests, build checks and handset observations are distinct from physical browser
@@ -86,8 +87,8 @@ validation. See each release's notes for exact hashes, tested features and limit
 
 ## Get help
 
-Report [website, connection or browser-update problems](https://github.com/amirhadzi/rt950-web/issues/new)
-or [community firmware and installation questions](https://github.com/amirhadzi/rt950-community/issues/new).
+Report [website, connection or browser-update problems](https://github.com/amirhadzi/rt950-web/issues/new/choose)
+or [community firmware and installation questions](https://github.com/amirhadzi/rt950-community/issues/new/choose).
 Include what you tried, the error, browser/OS and firmware build ID when available.
 Keep backups, PINs, received messages and identifying recordings private.
 The [troubleshooting table](docs/getting-started.md#if-something-does-not-work)

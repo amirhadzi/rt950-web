@@ -22,9 +22,9 @@ features still need physical handset validation.
 
 The [v0.3.0-experimental release](https://github.com/amirhadzi/rt950-community/releases/tag/v0.3.0-experimental)
 adds D-STAR and C4FM station data, normal analogue transmission and an experimental
-144 MHz clock. It provides no digital speech, and live D-STAR reception remains
-unverified. Earlier `tx-bench` and `rx-game` profiles remain available for their
-documented uses. See [Choose a firmware image](start-here.md#choose-a-firmware-image)
+144 MHz processor clock. It provides no digital speech, and live D-STAR reception remains
+unverified. The earlier v0.2 C4FM-only profile and v0.1 `tx-bench` and `rx-game`
+profiles remain available for their documented uses. See [Choose a firmware image](start-here.md#choose-a-firmware-image)
 for the differences. All listed releases are experimental; read their release notes.
 
 ## Connect over USB
@@ -157,8 +157,8 @@ Demo audio is a generated tone, with a clearly named demo download.
 | Old interface after an update | Finish active operations, disconnect, then reload the page. |
 | Firmware update failed | Use the failure/recovery section of the [flashing guide](web-flasher.md). Do not treat the MCU stage alone as a completed installation. |
 
-Report [website, connection or browser-update problems here](https://github.com/amirhadzi/rt950-web/issues/new).
-For handset behaviour or installation questions, use [community firmware support](https://github.com/amirhadzi/rt950-community/issues/new).
+Report [website, connection or browser-update problems here](https://github.com/amirhadzi/rt950-web/issues/new/choose).
+For handset behaviour or installation questions, use [community firmware support](https://github.com/amirhadzi/rt950-community/issues/new/choose).
 Include the client version/commit, firmware build ID, selected profile, browser/OS,
 USB or Bluetooth, steps and exact error when available. Say when a detail is unknown.
 Use synthetic examples or aggregate counters. Do not post backups, LINK PINs,

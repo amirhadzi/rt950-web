@@ -79,12 +79,12 @@ Under **01 Choose firmware**, use one of these options:
 
 The **v0.3.0-experimental D-STAR + C4FM station-data** image
 (`tx-digital-data-dstar-144`) retains normal analogue transmission, receives
-digital station data and uses an experimental 144 MHz clock. It has no digital
+digital station data and uses an experimental 144 MHz processor clock. It has no digital
 speech codec; live D-STAR reception still needs handset validation.
 
-Earlier **TX + bench diagnostics** (`tx-bench`) and **Receive-only + test room**
-(`rx-game`) downloads remain available for their documented uses. They are not
-the new D-STAR image. See [Choose a firmware image](start-here.md#choose-a-firmware-image)
+The earlier **v0.2 C4FM-only station-data** image remains available, along with
+**v0.1 TX + bench diagnostics** (`tx-bench`) and **Receive-only + test room**
+(`rx-game`). These profiles do not include the new D-STAR decoder. See [Choose a firmware image](start-here.md#choose-a-firmware-image)
 and each release's notes. All listed releases are experimental.
 
 Public images use neutral artwork and defaults. **To retain custom compiled boot
@@ -191,8 +191,8 @@ commands. A complete return to stock uses the original backup and matching stock
 firmware through the upstream Console workflow; writing a
 stock MCU image alone is not a whole-radio restoration.
 
-Report [website or browser-update problems](https://github.com/amirhadzi/rt950-web/issues/new)
-or [community firmware and installation questions](https://github.com/amirhadzi/rt950-community/issues/new)
+Report [website or browser-update problems](https://github.com/amirhadzi/rt950-web/issues/new/choose)
+or [community firmware and installation questions](https://github.com/amirhadzi/rt950-community/issues/new/choose)
 in the appropriate issue tracker. Include the client/release version, firmware
 profile, failed stage and error text when available, after removing personal details.
 Say if a requested detail is unknown. **Do not attach radio backups, private
