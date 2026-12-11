@@ -8,7 +8,8 @@ import {
   MARKER_OFF,
   spiTarget,
 } from "./firmware.mjs";
-import { verifySavedStockBackup, validateStockSpi } from "./stock-backup.mjs";
+import { verifySavedStockBackup, validateStockSpi, capturedStockFirmwareHash } from "./stock-backup.mjs";
+import { stockSsbInfo, installStockSsb } from "./stock-ssb.mjs";
 const encoder = new TextEncoder(),
   decoder = new TextDecoder();
 const proofs = new WeakMap();
@@ -344,14 +345,22 @@ async function verifyStockReader(reader, transport, backup, { signal, onProgress
 export async function prepareStockInstall({
   transport, firmware, capturedBackup, savedBackupBytes, readerClient,
   allowUnsigned = false, sameRadioConfirmed = false, signal, onProgress,
+  stockSsb = null,
 } = {}) {
   const backup = await verifySavedStockBackup(savedBackupBytes, capturedBackup);
   checkInputs(transport, firmware, backup, { allowUnsigned, sameRadioConfirmed });
+  if (stockSsb) {
+    const patch = stockSsbInfo(stockSsb);
+    insist(patch.available, "The selected stock SSB patch is not supported");
+    insist(patch.stockFirmwareSha256 === capturedStockFirmwareHash(capturedBackup),
+      "The SSB patch does not come from the stock firmware recorded with this backup");
+  }
   const id = await withStockCable(transport, () => verifyStockReader(readerClient, transport, backup, { signal, onProgress }));
   const summary = Object.freeze({
     identity: Object.freeze(id),
     layout: 3,
     initialStock: true,
+    ssbIncluded: !!stockSsb,
     firmwareSha256: firmware.sha256,
     backupSha256: backup.sha256,
     warnings: Object.freeze([
@@ -361,7 +370,7 @@ export async function prepareStockInstall({
   });
   proofs.set(summary, {
     transport, firmware, backup, allowUnsigned, sameRadioConfirmed, id,
-    initialStock: true, readerClient,
+    initialStock: true, readerClient, stockSsb,
   });
   return { preflight: summary, backup };
 }
@@ -747,6 +756,16 @@ export class FirmwareFlasher {
           insist(radio.dataLayout === 3, "Layout stamp did not complete");
           await verifyParts();
         }
+        let ssbVerified = false;
+        if (proof.initialStock && proof.stockSsb) {
+          stage = "ssb";
+          report("Preserving USB/LSB/CW receive support from your own stock firmware");
+          await installStockSsb(active, proof.stockSsb, {
+            now: this.now, sleep: this.wait,
+            onProgress: (p) => report(p.message || "Writing stock SSB patch", p.completed, p.total),
+          });
+          ssbVerified = true;
+        }
         stage = "complete";
         report(
           f.parts.length
@@ -762,6 +781,7 @@ export class FirmwareFlasher {
           identity: radio,
           partsVerified: f.parts.length,
           layoutStamped: f.parts.length > 0,
+          ssbVerified,
         };
       });
     } catch (error) {

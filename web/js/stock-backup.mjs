@@ -169,8 +169,14 @@ export async function createStockBackup({
   ]);
   const summary = await parseBackup(archive, "original.fbin");
   const captured = Object.freeze({ bytes: archive.slice(), summary });
-  captures.set(captured, { archive, summary });
+  captures.set(captured, { archive, summary, stockFirmwareSha256: stockHash });
   return captured;
+}
+
+export function capturedStockFirmwareHash(captured) {
+  const record = captures.get(captured);
+  insist(record, "A backup created by this capture session is required");
+  return record.stockFirmwareSha256;
 }
 
 // A download click or checkbox is not saved-file proof. Reopen the saved file,

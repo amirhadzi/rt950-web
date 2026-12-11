@@ -4,6 +4,7 @@ import { validateCatalog, readFirmwareDownload, firmwareProfileLabel } from "./c
 import { STOCK_READER, validateReaderImage, validateStockRecoveryImage, installStockReader, StockReaderClient } from "./stock-reader.mjs";
 import { createStockBackup, verifySavedStockBackup } from "./stock-backup.mjs";
 import { prepareStockInstall, FirmwareFlasher } from "./flasher.mjs";
+import { prepareStockSsb } from "./stock-ssb.mjs";
 
 // The stock flow owns its cable from selection until completion/disconnect.
 // It never shares a reader transport with the control console's polling loop.
@@ -16,6 +17,7 @@ export class StockInstallUI {
     this.reader = null;
     this.firmware = null;
     this.stockHash = null;
+    this.stockSsb = null;
     this.captured = null;
     this.savedBytes = null;
     this.prepared = null;
@@ -45,7 +47,7 @@ export class StockInstallUI {
     click("install", () => this.run(() => this.install()));
     click("disconnect", () => this.run(() => this.close()));
     click("cancel", () => { if (this.canCancel) this.abort?.abort(); });
-    for (const id of ["stock-confirm", "reader-confirm", "unsigned", "install-confirm"])
+    for (const id of ["stock-confirm", "reader-confirm", "unsigned", "install-confirm", "ssb-skip"])
       change(id, () => { this.prepared = null; this.availability(); });
     this.availability();
   }
@@ -68,16 +70,20 @@ export class StockInstallUI {
     this.$("connect").disabled = locked || connected || !readyFiles || this.done || this.communityWritten ||
       !globalThis.isSecureContext || !navigator.serial;
     this.$("disconnect").disabled = locked || !connected;
-    for (const id of ["stock-confirm", "reader-confirm", "unsigned", "install-confirm"])
+    for (const id of ["stock-confirm", "reader-confirm", "unsigned", "install-confirm", "ssb-skip"])
       this.$(id).disabled = locked;
+    const needsSsbChoice = !!this.stockSsb && !this.stockSsb.available;
+    this.$("ssb-warning").hidden = !needsSsbChoice;
     this.$("reader-install").disabled = locked || !connected || !readyFiles ||
-      this.readerReady || this.communityWritten || !this.$("stock-confirm").checked || !this.$("reader-confirm").checked;
+      this.readerReady || this.communityWritten || !this.$("stock-confirm").checked || !this.$("reader-confirm").checked ||
+      (needsSsbChoice && !this.$("ssb-skip").checked);
     this.$("reader-resume").disabled = locked || !connected || this.readerReady || this.communityWritten;
     this.$("capture").disabled = locked || !connected || !this.readerReady || this.communityWritten;
     this.$("save").disabled = locked || !this.captured;
     this.$("saved-file").disabled = locked || !this.captured || this.communityWritten;
     this.$("check").disabled = locked || !connected || !this.readerReady || !this.savedBytes || !this.firmware ||
       this.communityWritten || !this.$("install-confirm").checked ||
+      (needsSsbChoice && !this.$("ssb-skip").checked) ||
       (!this.firmware.signed && !this.$("unsigned").checked);
     this.$("install").disabled = locked || !this.prepared || this.communityWritten;
     this.$("cancel").disabled = !this.busy || !this.canCancel;
@@ -129,10 +135,14 @@ export class StockInstallUI {
   }
   async loadStock() {
     this.stockHash = null;
+    this.stockSsb = null;
+    this.$("ssb-skip").checked = false;
     this.$("recovery-summary").textContent = "";
     const file = await this.localFile("recovery-file", BTF_MAX);
-    this.stockHash = (await validateStockRecoveryImage(file.bytes)).sha256;
-    this.$("recovery-summary").textContent = `${file.name}: valid RT-950 image structure. SHA-256 ${this.stockHash}. Confirm the model and version with its supplier; this check cannot establish that it is your original stock release.`;
+    const recovery = await validateStockRecoveryImage(file.bytes);
+    this.stockSsb = await prepareStockSsb(file.bytes);
+    this.stockHash = recovery.sha256;
+    this.$("recovery-summary").textContent = `${file.name}: valid RT-950 image structure. SHA-256 ${this.stockHash}. Confirm the model and version with its supplier; this check cannot establish that it is your original stock release.\n${this.stockSsb.available ? "Supported SSB receive patch found. It will be transferred locally and verified to retain USB/LSB/CW reception." : "No supported SSB receive patch found. Choose a different matching stock file, or explicitly continue without USB/LSB/CW reception below."}`;
   }
   async acceptFirmware(bytes, name, expected) {
     this.firmware = null;
@@ -182,6 +192,8 @@ export class StockInstallUI {
     this.showStatus();
     if (!this.$("stock-confirm").checked || !this.$("reader-confirm").checked || !this.stockHash)
       throw new Error("Confirm the original firmware and recovery file before installing the reader.");
+    if (this.stockSsb && !this.stockSsb.available && !this.$("ssb-skip").checked)
+      throw new Error("Confirm whether to continue without the stock SSB receive patch.");
     if (this.communityWritten) throw new Error("Community writing has begun. Use Recovery instead of the stock reader.");
     this.readerReady = false;
     this.prepared = null;
@@ -239,12 +251,15 @@ export class StockInstallUI {
     this.showStatus();
     this.prepared = null;
     if (!this.$("install-confirm").checked) throw new Error("Confirm the installation consequences first.");
+    if (this.stockSsb && !this.stockSsb.available && !this.$("ssb-skip").checked)
+      throw new Error("Confirm whether to continue without USB/LSB/CW reception.");
     this.message("Checking the same handset, original data and firmware. This may take several minutes; no community firmware is written during this check.");
     this.prepared = await prepareStockInstall({
       transport: this.transport, firmware: this.firmware, capturedBackup: this.captured,
       savedBackupBytes: this.savedBytes, readerClient: this.reader,
       allowUnsigned: this.$("unsigned").checked, sameRadioConfirmed: true,
       signal: this.abort.signal, onProgress: (p) => this.progress(p),
+      stockSsb: this.stockSsb?.available ? this.stockSsb : null,
     });
     this.message("Checks passed. Install community firmware is now available. Keep this handset and cable connected.");
   }
@@ -259,7 +274,7 @@ export class StockInstallUI {
         onProgress: (p) => { if (p.canCancel === false) this.communityWritten = true; this.progress(p); },
       });
       this.done = true;
-      this.message("Installation complete. Firmware identity, initialized storage and every package part were checked. Finish the first-run setup on the radio, then reconnect under Radio control. Check reception and enter your channels/settings. Keep the original backup and stock BTF private.");
+      this.message(`Installation complete. Firmware identity, initialized storage and every package part were checked. ${this.stockSsb?.available ? "The stock SSB receive patch was verified." : "No SSB patch was imported; USB/LSB/CW reception may be unavailable."} Finish the first-run setup on the radio, then reconnect under Radio control. Check reception and enter your channels/settings. Keep the original backup and stock BTF private.`);
       this.activity("Browser first installation completed and verified.");
     } catch (error) {
       if (error.wrote) this.communityWritten = true;

@@ -24,7 +24,11 @@ preserving the stock menu icons at `0x08080000` and marker at `0x080F0000`.
 The reader reads the SPI data without replacing it.
 
 The original backup contains the whole SPI image, radio identity, marker and
-menu icons. It does not contain the original full MCU application. A matching
+menu icons. It does not contain the original full MCU application or extract its
+SSB patch. The browser can separately import the supported SSB patch from the
+owner's selected stock BTF using the firmware's bounded SSB command, then checks
+the stored patch hash. These private patch bytes are never shipped with this site.
+A matching
 stock `.BTF` from Radtel or the dealer is a separate recovery input. A browser
 must explain the reader write before the user authorises it, then require the
 complete saved backup to be reopened and verified before the community install.

@@ -54,9 +54,14 @@ and failure tests, but has not yet been tested on a physical stock radio.**
    Disconnect normal radio control in this website before starting.
 2. Obtain the matching original stock `.BTF` from [Radtel](https://www.radtels.com/pages/software-download)
    or your dealer. Choose **RT-950 PRO → Firmware**, not the base RT-950 or CPS
-   channel software. Select it in step 1 and keep the file. The browser checks
+   channel software. Extract a ZIP download first, then select its BTF in step 1
+   and keep the file. The browser checks
    its structure, but you must establish that its model and version match your
-   handset. The backup cannot recreate this original program.
+   handset. The backup cannot recreate this original program. If the BTF contains
+   the supported stock SSB patch, the browser transfers it locally and verifies
+   it to retain USB/LSB/CW reception. No patch bytes are uploaded or redistributed.
+   If it is missing or unknown, choose another matching stock file, use Console's
+   documented workflow, or explicitly accept continuing without those modes.
 3. Choose **Load latest D-STAR/C4FM release**, or select a complete community
    `.ffw` file. Read its release notes and limitations. Neither file selection
    writes anything to the radio.
@@ -83,6 +88,8 @@ and failure tests, but has not yet been tested on a physical stock radio.**
    connected until final completion. The installer rechecks before writing,
    waits for first-boot storage initialization, compares the recorded calibration
    CRC, writes and verifies all package assets, then verifies the restarted build.
+   It imports and verifies the supported SSB patch from your selected stock BTF
+   when available.
 9. Finish the first-run setup on the handset. Reconnect under **Radio control**
    and check reception and the display. Enter your desired settings and channels.
    Stock channels and recordings are in the recovery backup, but are not imported
@@ -93,6 +100,9 @@ capture while the original SPI data remains intact. A page reload loses the
 in-memory capture proof, so a fresh full capture and saved-file check are needed.
 If community writing started and failed, use [Recovery](#recovery); do not try
 to make an original backup from the partially installed community image.
+If the final SSB import fails, keep the stock BTF and the reported error. The
+community application may already run, but USB/LSB/CW support is unconfirmed;
+ask for patch-import help instead of restarting the stock-backup procedure.
 
 The [Ferrite Console app](https://github.com/FerriteFW/console/releases) remains
 an alternative for its documented installation and **Back to stock** workflows.

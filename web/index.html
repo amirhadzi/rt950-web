@@ -183,10 +183,14 @@
             <p>Get the matching original stock <code>.BTF</code> from the maker or dealer and keep it for recovery.
               On the <a href="https://www.radtels.com/pages/software-download" target="_blank" rel="noopener noreferrer">Radtel download page ↗</a>,
               look under <strong>RT-950 PRO → Firmware</strong>. Confirm the file matches your model and stock version.
-              The base RT-950 files and CPS channel-programming software are different. Ask the dealer if unsure.</p>
+              Extract a ZIP download first and select its BTF. The base RT-950 files and CPS channel-programming software are different. Ask the dealer if unsure.</p>
             <label for="stock-recovery-file">Original stock firmware for recovery (.BTF)</label>
             <input id="stock-recovery-file" type="file" accept=".btf,.BTF">
             <p id="stock-recovery-summary" class="file-summary"></p>
+            <p>A supported SSB receive patch in your stock file will be copied locally to keep USB/LSB/CW reception.
+              These private bytes are never uploaded or included in public downloads.</p>
+            <label id="stock-ssb-warning" class="check-label" hidden><input id="stock-ssb-skip" type="checkbox">
+              My selected file has no supported SSB patch. I choose to continue without USB/LSB/CW reception.</label>
             <p>Choose the community software you want to install. The latest station-data build includes D-STAR/C4FM
               callsigns and text, analogue transmission and an experimental 144 MHz processor clock. It has no digital speech.</p>
             <div class="guide-actions"><button id="stock-latest">Load latest D-STAR/C4FM release</button>
