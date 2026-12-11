@@ -67,7 +67,8 @@ Web Bluetooth requires a secure context and explicit device selection. See
 
 The updater accepts a compatible installed layout 3. It refuses initial stock
 migration, which requires the native Ferrite Console. Before updating, download
-the [firmware source archive](https://github.com/amirhadzi/rt950-community/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
+the source archive attached to your chosen
+[firmware release](https://github.com/amirhadzi/rt950-community/releases),
 extract it, and read `docs/install-recovery.md`. Keep the original same-radio
 backup, MCU marker and menu icons. Do not confuse completing the MCU transfer
 with completing the SPI assets and final restart.
@@ -126,7 +127,7 @@ files, local captures and operator inputs are excluded from the Pages artifact.
 ## Release catalog
 
 Firmware source and the current experimental release are in
-[rt950-community](https://github.com/amirhadzi/rt950-community/releases/tag/v0.1.0-experimental).
+[rt950-community](https://github.com/amirhadzi/rt950-community/releases).
 The deployed client uses `WEB_FIRMWARE_REPOSITORY=amirhadzi/rt950-community` and
 the `experimental` channel. Older firmware assets in `rt950-web` remain available
 for existing links.
@@ -151,10 +152,18 @@ quoted environment variable; no token is put in browser files. This setting does
 not provide access to a private firmware repository.
 
 Each firmware release supplies `manifest.json`, `SHA256SUMS` (or
-`SHA256SUMS.txt`) and one or both exact filenames:
+`SHA256SUMS.txt`) and one or more of these exact filenames:
 
 - `rt950-community-tx-bench-unsigned.ffw`, profile kind `tx-bench`.
 - `rt950-community-rx-game-unsigned.ffw`, profile kind `rx-game`.
+- `rt950-community-tx-digital-data-144-unsigned.ffw`, profile kind `tx-digital-data-144`.
+- `rt950-community-tx-digital-data-dstar-144-unsigned.ffw`, profile kind `tx-digital-data-dstar-144`.
+
+The station-data profiles receive C4FM data, with D-STAR slow data in the
+`dstar` profile. Neither decodes digital voice or transmits D-STAR/C4FM.
+Analogue transmission remains available. Both use the experimental 144 MHz
+clock and are labelled accordingly. Read each release's notes for its tested
+features and remaining live reception checks.
 
 The manifest includes `implementation_commit`, `upstream_revision` and `profiles`.
 Each selected profile supplies `firmware_name`, `firmware_sha256` and its

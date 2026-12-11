@@ -53,18 +53,19 @@ no radio firmware code and does not replace compiled boot artwork or themes.
 - Firmware packages are unsigned unless explicitly shown otherwise. SHA-256
   checks detect changed downloads; they do not establish publisher authenticity.
 
-Before installing, download and extract the
-[firmware source archive](https://github.com/amirhadzi/rt950-community/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip)
+Before installing, download and extract the source archive attached to your
+chosen [firmware release](https://github.com/amirhadzi/rt950-community/releases)
 and read its `docs/install-recovery.md`. That archive also supplies the complete
 overlay, pinned upstream revision, build tools and verification reports. Its
 relative documentation links work after extraction.
 
-The two neutral downloads are `tx-bench` (transmit plus diagnostics) and `rx-game`
-(receive-only with an original synthetic testroom). Personal station assets and
-licensed E1M1 data are not included. The firmware's three-profile build validation
-was completed on 2026-12-02; this browser client is new work from 2026-12-03.
-Firmware host tests, build checks and handset observations are distinct from
-physical browser validation. See the release notes for exact hashes and limits.
+Neutral downloads include `tx-bench` (transmit plus diagnostics), `rx-game`
+(receive-only with an original synthetic testroom), and experimental station-data
+profiles for C4FM or D-STAR/C4FM. The station-data profiles use a 144 MHz clock,
+retain analogue transmission and receive digital data without digital voice.
+Personal station assets and licensed E1M1 data are not included. Firmware host
+tests, build checks and handset observations are distinct from physical browser
+validation. See each release's notes for exact hashes, tested features and limits.
 
 ## Local development
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateCatalog, readFirmwareDownload } from "../js/catalog.mjs";
+import { validateCatalog, readFirmwareDownload, firmwareProfileLabel } from "../js/catalog.mjs";
 const asset = {
   kind: "rx-game",
   name: "rt950-community-rx-game-unsigned.ffw",
@@ -72,4 +72,27 @@ test("firmware download rejects HTTP errors and unbounded catalog sizes", async 
   await assert.rejects(readFirmwareDownload(new Response(null, { status: 404 }), 4), /404/);
   for (const size of [0, -1, NaN, 1.5, 8 * 1024 * 1024 + 1])
     await assert.rejects(readFirmwareDownload(new Response(), size), /Invalid/);
+});
+
+
+test("station-data profiles have explicit receive-only DV and experimental clock labels", () => {
+  for (const kind of ["tx-digital-data-144", "tx-digital-data-dstar-144"]) {
+    const name = `rt950-community-${kind}-unsigned.ffw`;
+    const entry = { ...asset, kind, name, url: `firmware/v-next/${name}` };
+    const result = validateCatalog(make(entry), "https://example.github.io/radio/");
+    assert.equal(result[0].assets[0].kind, kind);
+    assert.equal(result[0].prerelease, true);
+    const label = firmwareProfileLabel(kind);
+    assert.match(label, /C4FM receive data/);
+    assert.match(label, /analogue TX/);
+    assert.match(label, /no digital voice/);
+    assert.match(label, /experimental 144 MHz clock/);
+    assert.equal(label.includes("D-STAR"), kind.includes("dstar"));
+    assert.throws(() => validateCatalog(make({ ...entry, name: "personal.ffw" }),
+      "https://example.github.io/radio/"), /Invalid/);
+  }
+  assert.equal(firmwareProfileLabel("tx-bench"), "TX + bench diagnostics");
+  assert.equal(firmwareProfileLabel("rx-game"), "Receive-only + test room");
+  for (const kind of ["tx-digital-data-personal", "__proto__", "constructor"])
+    assert.throws(() => firmwareProfileLabel(kind), /Unknown firmware profile/);
 });

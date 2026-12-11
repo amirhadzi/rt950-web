@@ -453,7 +453,7 @@ export async function buildSite({
     }
     for (const [relative, bytes] of releases.files) {
       if (
-        !/^firmware\/[A-Za-z0-9][A-Za-z0-9._-]*\/rt950-community-(?:tx-bench|rx-game)-unsigned\.ffw$/.test(
+        !/^firmware\/[A-Za-z0-9][A-Za-z0-9._-]*\/rt950-community-(?:tx-bench|rx-game|tx-digital-data-144|tx-digital-data-dstar-144)-unsigned\.ffw$/.test(
           relative,
         )
       ) {

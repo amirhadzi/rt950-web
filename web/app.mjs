@@ -9,6 +9,7 @@ import {
 } from "./js/observations.mjs";
 import {
   validateCatalog,
+  firmwareProfileLabel,
   readFirmwareDownload,
 } from "./js/catalog.mjs?v=0.1.0-2";
 import { DemoRadio } from "./js/demo.mjs";
@@ -557,7 +558,7 @@ async function releases() {
         text.append(
           element(
             "strong",
-            `${release.name} · ${asset.kind === "rx-game" ? "Receive-only + test room" : "TX + bench diagnostics"}`,
+            `${release.name} · ${firmwareProfileLabel(asset.kind)}`,
           ),
         );
         text.append(

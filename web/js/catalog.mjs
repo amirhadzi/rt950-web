@@ -1,3 +1,16 @@
+const PROFILE_LABELS = Object.freeze({
+  "tx-bench": "TX + bench diagnostics",
+  "rx-game": "Receive-only + test room",
+  "tx-digital-data-144": "C4FM receive data · analogue TX · no digital voice · experimental 144 MHz clock",
+  "tx-digital-data-dstar-144": "D-STAR/C4FM receive data · analogue TX · no digital voice · experimental 144 MHz clock",
+});
+
+export function firmwareProfileLabel(kind) {
+  if (!Object.hasOwn(PROFILE_LABELS, kind))
+    throw new Error("Unknown firmware profile.");
+  return PROFILE_LABELS[kind];
+}
+
 // Fetch decodes HTTP compression before exposing the body stream. Content-Length
 // can describe compressed wire bytes; verify the actual decoded package instead.
 export async function readFirmwareDownload(response, expectedBytes) {
@@ -67,7 +80,7 @@ export function validateCatalog(value, baseUrl) {
       throw new Error("Invalid release notes link.");
     const assets = release.assets.map((a) => {
       if (
-        !["tx-bench", "rx-game"].includes(a.kind) ||
+        !Object.hasOwn(PROFILE_LABELS, a.kind) ||
         a.name !== `rt950-community-${a.kind}-unsigned.ffw` ||
         typeof a.sha256 !== "string" ||
         !/^[a-f0-9]{64}$/i.test(a.sha256) ||
