@@ -3,7 +3,7 @@
 // extraction: tools/ssbpatch.py; Console v0.9.12 core/install.rs.
 // Required Notice: Copyright 2026 Alex Harvey (https://ferritefw.dev)
 import { bytes, sha256 } from "./zip.mjs";
-import { unpackBtf } from "./firmware.mjs";
+import { unpackStockBtf } from "./stock-image.mjs";
 
 export const STOCK_SSB_SHA256 =
   "343076b9e4726056e8db469834f2610e5683095bf19b41674eb5d5bf0fa3dc9f";
@@ -45,7 +45,7 @@ function longestRun(image) {
  * metadata handle escapes; the source and patch bytes remain private copies. */
 export async function prepareStockSsb(input) {
   const snapshot = bytes(input).slice();
-  const image = unpackBtf(snapshot);
+  const image = unpackStockBtf(snapshot);
   const stockFirmwareSha256 = await sha256(snapshot);
   const { start, count } = longestRun(image);
   const patch = count * 8 >= MIN_BYTES ? image.slice(start, start + count * 8) : null;

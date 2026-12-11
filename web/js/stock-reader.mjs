@@ -6,6 +6,7 @@
 // tools/flash.py; Console v0.9.12 src/lib/install.svelte.ts and bootflash.ts.
 import { bytes, crc32, sha256 } from "./zip.mjs";
 import { unpackBtf, parseBackup, ICONS_LEN } from "./firmware.mjs";
+import { unpackStockBtf } from "./stock-image.mjs";
 import { bootFrame, bootReply, uidText } from "./flasher.mjs";
 
 export const STOCK_READER = Object.freeze({
@@ -83,7 +84,7 @@ export async function validateReaderImage(input) {
  * vendor file is authentic or matches the owner's original stock version. */
 export async function validateStockRecoveryImage(input) {
   const snapshot = bytes(input).slice();
-  const image = unpackBtf(snapshot);
+  const image = unpackStockBtf(snapshot);
   for (const banner of ["Ferrite terminal", "Ferrite reader ", "fdump <addr> <len>", "Ferrite restorer: BACK13"])
     insist(!contains(image, banner), "The recovery file is a known community, reader or restorer image, not stock firmware");
   return Object.freeze({ sha256: await sha256(snapshot), byteLength: snapshot.length });
