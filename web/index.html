@@ -19,7 +19,7 @@
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="#control" aria-label="RT950 Web home"
+      <a class="brand" href="#start" aria-label="RT950 Web home"
         ><span class="brand-mark" aria-hidden="true">R<span>F</span></span
         ><span
           >RT950 <b>WEB</b><small>COMMUNITY RADIO WORKSPACE</small></span
@@ -43,9 +43,12 @@
         <nav aria-label="Workspace">
           <button
             class="nav-item active"
-            data-tab="control"
+            data-tab="start"
             aria-current="page"
           >
+            <span aria-hidden="true">◇</span> Start here
+            <small>GUIDE</small></button
+          ><button class="nav-item" data-tab="control">
             <span aria-hidden="true">⌁</span> Radio control
             <small>01</small></button
           ><button class="nav-item" data-tab="survey">
@@ -102,10 +105,212 @@
           aria-live="polite"
           hidden
         ></div>
+        <section id="tab-start" class="tab-panel guide" aria-labelledby="start-title">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">WELCOME TO RT950 COMMUNITY</span>
+              <h1 id="start-title">Start here<span class="accent">.</span></h1>
+              <p>First time flashing a radio? Choose the route that matches yours.</p>
+            </div>
+          </div>
+          <p class="guide-intro">Firmware is the software inside your radio. This project is for the
+            <strong>Radtel RT-950 Pro</strong>. Public builds are experimental;
+            read the release's limits before installing.</p>
+          <div class="start-grid">
+            <a class="start-card" href="#first-install">
+              <span class="eyebrow">FIRST INSTALLATION</span>
+              <h2>My radio has its original software</h2>
+              <p>Make your radio's recovery backup and install with the desktop Console.</p>
+              <span class="card-action">Prepare a first installation →</span>
+            </a>
+            <a class="start-card" href="#update">
+              <span class="eyebrow">UPDATE</span>
+              <h2>I already use community firmware</h2>
+              <p>Get your backup ready, choose a release and update over the programming cable.</p>
+              <span class="card-action">Prepare an update →</span>
+            </a>
+            <a class="start-card" href="#recovery">
+              <span class="eyebrow">RECOVERY</span>
+              <h2>An update failed or my radio will not start</h2>
+              <p>Find the right next step for a connection problem or an incomplete installation.</p>
+              <span class="card-action">Open recovery help →</span>
+            </a>
+          </div>
+          <section class="panel guide">
+            <h2>Just looking around?</h2>
+            <p>The demo uses made-up radio data and does not connect to hardware.</p>
+            <div class="guide-actions"><button id="welcome-demo">Try the demo</button>
+              <a href="#control">Open radio controls</a></div>
+          </section>
+          <details class="panel guide">
+            <summary>I do not know which firmware is installed</summary>
+            <p>If you have never installed different software, start with the first-installation route.
+              If someone else set up the radio, ask them which build and backup belong to it.
+              A working community installation can show its build in <strong>Radio control → Connection details</strong>.</p>
+            <p>Choosing a guide does not change the radio. Do not guess a backup or begin installation to find out.</p>
+          </details>
+          <section class="panel guide">
+            <h2>Before you connect</h2>
+            <p>Use a desktop computer, Chrome and the radio's programming cable for web updates.
+              Bluetooth supports control, but cannot install firmware. A phone is useful for reading
+              these instructions; use a desktop computer for installation.</p>
+            <p>Keep your original backup private. Files selected in this client are read on your computer.</p>
+            <div class="guide-actions">
+              <a href="https://github.com/amirhadzi/rt950-web/blob/main/docs/start-here.md" target="_blank" rel="noopener noreferrer">Read the complete beginner guide ↗</a>
+              <a href="https://github.com/amirhadzi/rt950-web/issues/new/choose" target="_blank" rel="noopener noreferrer">Get help with the website ↗</a>
+              <a href="https://github.com/amirhadzi/rt950-community/issues/new/choose" target="_blank" rel="noopener noreferrer">Get help with the firmware ↗</a>
+            </div>
+          </section>
+        </section>
+        <section id="tab-first-install" class="tab-panel guide" aria-labelledby="first-install-title" hidden>
+          <a class="guide-back" href="#start">← All starting points</a>
+          <div class="page-heading"><div>
+            <span class="eyebrow">ORIGINAL / STOCK SOFTWARE</span>
+            <h1 id="first-install-title">Your first installation<span class="accent">.</span></h1>
+            <p>Use the desktop Console to back up your radio and prepare it for community firmware.</p>
+          </div></div>
+          <section class="panel guide">
+            <h2>1. Get your equipment ready</h2>
+            <p>You need an RT-950 Pro, its programming cable, a desktop computer and a battery charged above 50%.
+              Keep the computer awake. Close other programs using the cable.</p>
+            <p>On Windows, plug in the cable and find its COM port under <strong>Device Manager → Ports (COM &amp; LPT)</strong>.
+              If it is missing, check the cable maker's driver instructions before continuing.</p>
+          </section>
+          <section class="panel guide">
+            <h2>2. Open the desktop Console instructions</h2>
+            <p>The web updater cannot make the original backup or perform the first installation from stock.
+              Ferrite Console is the separate desktop application used for that preparation.</p>
+            <p>Download Ferrite Console for your computer: Windows portable <code>.exe</code>,
+              macOS <code>.dmg</code> or Linux <code>.AppImage</code>. Open Console, connect the programming cable
+              and open its <strong>Install</strong> page. Let Console tell you when to enter update mode.</p>
+            <p><a class="guide-link" href="https://github.com/FerriteFW/console/releases" target="_blank" rel="noopener noreferrer">Get the official desktop Console ↗</a></p>
+            <a class="guide-link" href="https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio" target="_blank" rel="noopener noreferrer">Open the Console first-installation guide ↗</a>
+          </section>
+          <section class="panel guide">
+            <h2>3. Save the recovery files before installing</h2>
+            <p>Keep the original whole-radio backup from <strong>this handset</strong>, its matching stock firmware
+              and every companion file Console creates. Save a second copy somewhere safe and label it for this radio.</p>
+            <p>A channel list or settings export is not a whole-radio backup. Another radio's backup will not do.
+              If Console cannot finish the backup, stop and ask for help before writing firmware.</p>
+            <p>Stock firmware is a separate file from the maker or dealer; Console's backup does not create it.
+              On the <a href="https://www.radtels.com/pages/software-download" target="_blank" rel="noopener noreferrer">Radtel download page ↗</a>,
+              look under <strong>RT-950 PRO → Firmware</strong>. Confirm the file matches your model and stock version.
+              The base RT-950 files and CPS channel-programming software are different. Ask the dealer if unsure.</p>
+          </section>
+          <section class="panel guide">
+            <h2>4. Complete the Console workflow</h2>
+            <p>Console's Install page backs up the whole radio and requires you to save that backup before it installs upstream Ferrite.
+              Follow its instructions through the final checks. Keep the cable and power connected
+              until it reports completion. Do not copy a web-update step into the stock installation.</p>
+            <p>Finish the first-run setup and check that Ferrite starts normally, then close Console. Return here for the separate
+              community-release update. The website's compatibility check confirms whether that installation is supported.</p>
+            <div class="guide-actions"><a class="guide-link" href="#update">Continue to community updates →</a>
+              <a href="https://github.com/amirhadzi/rt950-community/blob/main/docs/install-recovery.md" target="_blank" rel="noopener noreferrer">Community installation and recovery details ↗</a></div>
+          </section>
+          <p class="muted">Missing files or unsure which step you reached?
+            <a href="https://github.com/amirhadzi/rt950-community/issues/new/choose" target="_blank" rel="noopener noreferrer">Ask for installation help ↗</a>.
+            Describe the screen and error; do not upload your backup.</p>
+        </section>
+        <section id="tab-update" class="tab-panel guide" aria-labelledby="update-title" hidden>
+          <a class="guide-back" href="#start">← All starting points</a>
+          <div class="page-heading"><div>
+            <span class="eyebrow">EXISTING COMMUNITY FIRMWARE</span>
+            <h1 id="update-title">Prepare an update<span class="accent">.</span></h1>
+            <p>Have your files ready before opening the updater.</p>
+          </div></div>
+          <section class="panel guide">
+            <h2>1. Gather your files and cable</h2>
+            <p>Use desktop Chrome, the programming cable and reliable radio power. Keep your original whole-radio
+              backup and matching stock firmware handy. Save current channels and settings separately.</p>
+            <p>The updater accepts a Console <code>.fbin</code> backup archive or an original whole-SPI <code>.bin</code> backup.
+              A raw backup may also need the original <code>marker.bin</code> and <code>icons.bin</code> files.
+              Keep the files together; do not rename a settings export to make it look like a backup.</p>
+          </section>
+          <section class="panel guide">
+            <h2>2. Choose the features you want</h2>
+            <p>Read the notes next to each download. The current D-STAR/C4FM build receives callsigns, text and supported
+              position data. It has <strong>no digital speech</strong>, and live D-STAR reception still needs community testing.
+              Its experimental 144 MHz setting is the processor clock, not a restriction to one radio band.</p>
+            <p>Older diagnostic and receive-only game builds remain available. All public downloads use neutral artwork.
+              If you have a custom boot picture or compiled theme, use your matching personal package to keep it.</p>
+          </section>
+          <section class="panel guide">
+            <h2>3. Connect and follow the three updater stages</h2>
+            <ol class="guide-steps">
+              <li><strong>Choose firmware.</strong> Select a hosted release or your own compatible <code>.ffw</code> package. Selecting it only loads and checks the file.</li>
+              <li><strong>Verify your recovery backup.</strong> Select this handset's original backup and any requested companion files.</li>
+              <li><strong>Check and install.</strong> <strong>Check compatibility</strong> reads and checks without writing. <strong>Install verified package</strong> starts the update after the checks pass.</li>
+            </ol>
+            <p>Bluetooth and demo mode cannot flash. Close Console and other apps holding the cable, stop surveys and receive audio, and release PTT before updating.</p>
+            <div class="guide-actions"><a class="guide-link" href="#firmware">Open the firmware updater →</a>
+              <a href="https://github.com/amirhadzi/rt950-web/blob/main/docs/web-flasher.md" target="_blank" rel="noopener noreferrer">Follow the detailed flashing guide ↗</a></div>
+          </section>
+          <section class="panel guide">
+            <h2>4. Wait for the whole update, then check the radio</h2>
+            <p>Keep the page open, cable attached and power on during writing. Progress restarts for each part;
+              one stage reaching 100% does not mean the whole update is finished.</p>
+            <p>Wait for <strong>Update completed: MCU and SPI parts verified.</strong> The client then disconnects.
+              Reconnect and check the build, channels, boot screen, theme and normal reception.</p>
+            <p>If an error replaces the completion message, follow <a href="#recovery">recovery help</a>.</p>
+          </section>
+          <p class="muted">The browser update process has automated checks. A complete physical browser flash is still unverified in the project test record.</p>
+        </section>
+        <section id="tab-recovery" class="tab-panel guide" aria-labelledby="recovery-title" hidden>
+          <a class="guide-back" href="#start">← All starting points</a>
+          <div class="page-heading"><div>
+            <span class="eyebrow">CONNECTION OR INSTALLATION TROUBLE</span>
+            <h1 id="recovery-title">Get your radio working again<span class="accent">.</span></h1>
+            <p>Choose the situation that matches what happened.</p>
+          </div></div>
+          <div class="notice static">If an update is still writing, keep the cable and power connected and let it finish.
+            These steps are for a reported failure or a connection problem, not a reason to interrupt a running update.</div>
+          <section class="panel guide">
+            <h2>It has not started writing</h2>
+            <p>A failed connection or compatibility check does not by itself mean the firmware is damaged.</p>
+            <ol class="guide-steps">
+              <li>Use desktop Chrome and the programming cable. Close Console, serial tools and other tabs using it.</li>
+              <li>On Windows, check the cable's COM port in Device Manager. Select that port, not a Bluetooth serial port.</li>
+              <li>Read the exact error. A missing backup, different radio ID or unsupported layout needs that problem resolved before installation.</li>
+            </ol>
+            <p><a href="#first-install">Still on stock firmware?</a> Use the first-installation route.</p>
+          </section>
+          <section class="panel guide">
+            <h2>The update failed, but the radio still starts and connects</h2>
+            <p>Save the failed stage and error from <strong>Session activity</strong>. Keep the same package and original backup.
+              Once the failed operation has ended, reconnect, run the compatibility check again and retry the complete package.</p>
+            <p>The main firmware finishing does not guarantee the extra data was installed.
+              If another attempt fails, <a href="https://github.com/amirhadzi/rt950-web/issues/new/choose" target="_blank" rel="noopener noreferrer">report the updater error ↗</a> before repeating it.</p>
+          </section>
+          <section class="panel guide">
+            <h2>The radio will not start, or compatible firmware will not connect</h2>
+            <p>The web updater needs running compatible firmware. Use the native cable recovery tools instead.</p>
+            <ol class="guide-steps">
+              <li>Open the same release you were installing. In <strong>Assets</strong>, download the project source ZIP named in its release notes.</li>
+              <li>Extract it and open <code>docs/install-recovery.md</code>. Follow that release's native recovery procedure with your original files.</li>
+              <li>Returning completely to stock uses Console's <strong>Back to stock</strong> page with the original backup and matching stock firmware. A stock firmware image alone does not restore the whole radio.</li>
+            </ol>
+            <div class="guide-actions">
+              <a class="guide-link" href="https://github.com/amirhadzi/rt950-community/releases" target="_blank" rel="noopener noreferrer">Find the matching release and recovery files ↗</a>
+              <a href="https://github.com/amirhadzi/rt950-community/blob/main/docs/install-recovery.md" target="_blank" rel="noopener noreferrer">Read the recovery overview ↗</a>
+            </div>
+            <p>If you do not have the original backup or a step is unclear, stop and ask for help. Do not substitute another handset's files.</p>
+          </section>
+          <section class="panel guide">
+            <h2>Get help from the community</h2>
+            <p>GitHub sign-in is needed to post a report. Tell us the radio model, firmware release/build if known,
+              computer and browser, what you clicked, the failed stage and exact error.</p>
+            <div class="guide-actions">
+              <a href="https://github.com/amirhadzi/rt950-web/issues/new/choose" target="_blank" rel="noopener noreferrer">Report a website or flashing problem ↗</a>
+              <a href="https://github.com/amirhadzi/rt950-community/issues/new/choose" target="_blank" rel="noopener noreferrer">Ask about firmware or recovery ↗</a>
+            </div>
+            <p>Remove personal details from error text. Do not attach backups, PINs, calibration files, private messages or recordings.</p>
+          </section>
+        </section>
         <section
           id="tab-control"
           class="tab-panel"
           aria-labelledby="control-title"
+          hidden
         >
           <div class="page-heading">
             <div>
@@ -640,14 +845,9 @@ Connect and refresh to read the current diagnostics.</pre>
               >
             </p>
             This updater supports radios already running compatible community
-            firmware. A first installation from stock needs the existing backup
-            and migration workflow.
-            <a
-              href="https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio"
-              target="_blank"
-              rel="noopener noreferrer"
-              >Initial installation guide ↗</a
-            >
+            firmware. <a href="#update">Prepare an update</a>,
+            <a href="#first-install">install from stock for the first time</a>,
+            or <a href="#recovery">get recovery help</a>.
           </div>
           <section class="panel">
             <div class="panel-heading">
@@ -657,6 +857,8 @@ Connect and refresh to read the current diagnostics.</pre>
             <div id="releases" class="release-list">
               <p class="muted">Loading the release catalog…</p>
             </div>
+            <p class="muted small">Not sure which download fits? <a href="#update">Read the release choices</a>.
+              Selecting a release checks the file; it does not install it.</p>
             <div class="file-row">
               <label
                 >Or open a local community package<input
@@ -678,6 +880,8 @@ Connect and refresh to read the current diagnostics.</pre>
             <div class="panel-heading">
               <h2><span class="step">02</span> Verify your recovery backup</h2>
             </div>
+            <p class="muted">Use the whole-radio backup made before your first installation.
+              This website does not create it. <a href="#first-install">Need help finding the right backup?</a></p>
             <label
               >Whole-radio backup from this handset<input
                 id="backup-file"
@@ -746,6 +950,9 @@ Connect and refresh to read the current diagnostics.</pre>
           <span
             >RT950 WEB <span class="footer-separator">/</span> Experimental
             community client</span
+          ><a
+            href="#start"
+            >Start here</a
           ><a
             id="user-guide"
             href="https://github.com/amirhadzi/rt950-web/blob/main/docs/getting-started.md"

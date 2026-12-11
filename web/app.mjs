@@ -22,7 +22,7 @@ let radio = null,
   flashing = false,
   polling = false,
   pollingPromise = null,
-  tab = "control",
+  tab = "start",
   pollErrors = 0,
   ownedSurveyRun = null;
 let features = null;
@@ -86,6 +86,7 @@ function availability() {
   $("disconnect").hidden = !connected;
   $("disconnect").disabled = locked;
   $("demo").disabled = busy || connected;
+  $("welcome-demo").disabled = busy || connected;
   $("refresh-releases").disabled = locked;
   $("preflight").disabled =
     locked ||
@@ -328,21 +329,28 @@ async function keys(sequence) {
 }
 function switchTab(name) {
   if (
-    !["control", "survey", "events", "pictures", "audio", "firmware"].includes(
+    !["start", "first-install", "update", "recovery", "control", "survey", "events", "pictures", "audio", "firmware"].includes(
       name,
     )
   )
-    name = "control";
+    name = "start";
   tab = name;
   document
     .querySelectorAll(".tab-panel")
     .forEach((p) => (p.hidden = p.id !== `tab-${name}`));
   document.querySelectorAll("[data-tab]").forEach((b) => {
-    b.classList.toggle("active", b.dataset.tab === name);
-    if (b.dataset.tab === name) b.setAttribute("aria-current", "page");
+    const selected = b.dataset.tab === name ||
+      (b.dataset.tab === "start" && ["first-install", "update", "recovery"].includes(name));
+    b.classList.toggle("active", selected);
+    if (selected) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
   if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
+  const heading = document.querySelector(`#tab-${name} h1`);
+  if (heading) {
+    heading.tabIndex = -1;
+    heading.focus();
+  }
   if (name === "survey") drawWaterfall();
 }
 
@@ -665,7 +673,12 @@ features = new FeatureConsole({
 });
 $("connect-serial").addEventListener("click", () => connect("serial"));
 $("connect-ble").addEventListener("click", () => connect("ble"));
-$("demo").addEventListener("click", () => connect("demo"));
+for (const id of ["demo", "welcome-demo"])
+  $(id).addEventListener("click", () => {
+    if (radio || busy || flashing || features?.wireBusy) return;
+    switchTab("control");
+    connect("demo");
+  });
 $("disconnect").addEventListener("click", () =>
   action(async () => {
     await disconnect();

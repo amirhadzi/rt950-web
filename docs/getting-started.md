@@ -1,8 +1,9 @@
 # Using RT950 Community and the web client
 
-Start with the [web client](https://amirhadzi.github.io/rt950-web/). Choose
-**Explore a demo** to learn the controls without connecting or changing a radio.
-The demo's messages, pictures and tone are synthetic.
+New to this project? [Start here](start-here.md) to choose first installation,
+updating or recovery. To look around, open the [web client](https://amirhadzi.github.io/rt950-web/#start)
+and choose **Try the demo**. It does not connect to or change a radio. The
+demo's messages, pictures and tone are synthetic.
 
 This project targets the **Radtel RT-950 Pro** with compatible community firmware.
 The public downloads are experimental. USB and Bluetooth control have been
@@ -13,17 +14,18 @@ features still need physical handset validation.
 
 | Your radio | Next step |
 | --- | --- |
-| Still running stock firmware | Follow the pinned upstream [backup-first Console installation guide](https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio). The web updater does not perform the initial migration or make the original backup. |
-| Already running compatible community firmware | Connect below. For an update, use the [step-by-step web flasher guide](web-flasher.md). |
+| Still running stock firmware | Use [First installation](start-here.md#first-installation-from-stock). Ferrite Console saves the original backup before installation. The browser cannot perform this first step. |
+| Already running compatible community firmware | Connect below. For firmware changes, follow [Update over USB](start-here.md#update-over-usb). |
 | Running a personal image with custom artwork or game assets | Keep the personal profile and matching image. A neutral download can replace compiled customisations. Read the personal-image section of the [flashing guide](web-flasher.md) before updating. |
+| An update failed or the radio no longer connects | Start with [Recovery](start-here.md#recovery). Keep the error and this handset's original backup. |
 | No radio connected | Use the demo. Installation is disabled in demo mode. |
 
-The [experimental downloads](https://github.com/amirhadzi/rt950-community/releases/tag/v0.1.0-experimental)
-currently provide two neutral images: **tx-bench** includes transmit capability
-and diagnostics; **rx-game** is receive-only with an original test-room game.
-Neither contains the privately imported Doom E1M1 level, a personal boot picture
-or a personal repeater directory. Choose by the documented profile, not just the
-newest-looking filename.
+The [v0.3.0-experimental release](https://github.com/amirhadzi/rt950-community/releases/tag/v0.3.0-experimental)
+adds D-STAR and C4FM station data, normal analogue transmission and an experimental
+144 MHz processor clock. It provides no digital speech, and live D-STAR reception remains
+unverified. The earlier v0.2 C4FM-only profile and v0.1 `tx-bench` and `rx-game`
+profiles remain available for their documented uses. See [Choose a firmware image](start-here.md#choose-a-firmware-image)
+for the differences. All listed releases are experimental; read their release notes.
 
 ## Connect over USB
 
@@ -31,8 +33,9 @@ newest-looking filename.
    programming cable and power the radio normally.
 2. Close other programs or browser tabs using that cable, including Console,
    serial terminals and local capture tools.
-3. If the radio has a LINK PIN, expand **Connection help** and enter it before
-   connecting. Use the PIN configured on that radio.
+3. On compatible firmware, set the cable port to **Auto** or **Link** under
+   **MENU → 0 → 9 → 2 → 3**. If the radio has a LINK PIN, expand **Connection help**
+   and enter it before connecting. Use the PIN configured on that radio.
 4. Select **Connect cable**, choose the cable's serial port in Chrome's chooser,
    and grant access. On Windows this may appear as a USB serial device or COM port.
 5. Check that the client says **Radio connected**. Use **Refresh readback** and
@@ -154,10 +157,12 @@ Demo audio is a generated tone, with a clearly named demo download.
 | Old interface after an update | Finish active operations, disconnect, then reload the page. |
 | Firmware update failed | Use the failure/recovery section of the [flashing guide](web-flasher.md). Do not treat the MCU stage alone as a completed installation. |
 
-For a bug report, include the client version/commit, firmware build ID, selected
-profile, browser/OS, USB or BLE, steps and the exact error. Use synthetic examples
-or aggregate counters. Do not post backups, LINK PINs, received message bodies,
-radio identifiers, location-bearing logs, personal artwork or field recordings.
+Report [website, connection or browser-update problems here](https://github.com/amirhadzi/rt950-web/issues/new/choose).
+For handset behaviour or installation questions, use [community firmware support](https://github.com/amirhadzi/rt950-community/issues/new/choose).
+Include the client version/commit, firmware build ID, selected profile, browser/OS,
+USB or Bluetooth, steps and exact error when available. Say when a detail is unknown.
+Use synthetic examples or aggregate counters. Do not post backups, LINK PINs,
+received message bodies, radio identifiers, location-bearing logs, personal artwork or field recordings.
 The client has no upload service; exporting a file saves it on your computer.
 
 For developers and maintainers, the [client and hosting guide](web-client.md)

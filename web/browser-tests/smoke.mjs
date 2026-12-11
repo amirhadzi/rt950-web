@@ -136,13 +136,22 @@ try {
       external.push(r.url());
   });
   await page.goto(base);
+  await page.locator("#tab-start").waitFor({ state: "visible" });
+  for (const route of ["first-install", "update", "recovery"]) {
+    await page.locator(`#tab-start a[href="#${route}"]`).click();
+    await page.locator(`#tab-${route}`).waitFor({ state: "visible" });
+    assert.equal(await page.locator("#install").isDisabled(), true);
+    await page.locator(`#tab-${route} .guide-back`).click();
+    await page.locator("#tab-start").waitFor({ state: "visible" });
+  }
+  results.push("Start here routes guide first installation, updates and recovery without opening a radio or enabling installation.");
   await page.locator("#demo").waitFor({ state: "visible" });
   assert.equal(await page.locator("#install").isDisabled(), true);
   await page.screenshot({
     path: path.join(output, "desktop-offline.png"),
     fullPage: true,
   });
-  await page.locator("#demo").click();
+  await page.locator("#welcome-demo").click();
   await page.waitForFunction(() =>
     document.querySelector("#connection-label").textContent.includes("Demo"),
   );

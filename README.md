@@ -5,11 +5,28 @@ its controls and receive tools, collect decoded events and channel observations,
 view stored SSTV pictures, listen over USB, and update firmware over the programming
 cable. The synthetic demo works without a radio.
 
-[Open the client](https://amirhadzi.github.io/rt950-web/) ·
+[Start here](docs/start-here.md) ·
+[Open the client](https://amirhadzi.github.io/rt950-web/#start) ·
 [Experimental downloads](https://github.com/amirhadzi/rt950-community/releases) ·
 [Getting started](docs/getting-started.md) ·
 [Web flashing instructions](docs/web-flasher.md) ·
 [Client and hosting guide](docs/web-client.md)
+
+## Choose your next step
+
+| Your situation | Next step |
+| --- | --- |
+| First visit, or no radio connected | [Open Start here](https://amirhadzi.github.io/rt950-web/#start) and try the synthetic demo. |
+| Radio still on stock firmware | Follow [First installation](docs/start-here.md#first-installation-from-stock). Console saves the original backup before installing Ferrite. |
+| Compatible firmware already installed | Follow [Update over USB](docs/start-here.md#update-over-usb), then the detailed flasher guide. |
+| Update failed or radio no longer connects | Follow [Recovery](docs/start-here.md#recovery) before attempting another write. |
+
+The v0.3.0-experimental station-data image adds D-STAR and C4FM callsigns, text
+and supported position reports. It retains analogue transmission, uses an
+experimental 144 MHz processor clock and has no digital speech codec. Live D-STAR
+reception remains unverified. The earlier v0.2 C4FM-only and v0.1 bench/game
+profiles remain available; read
+[Choose a firmware image](docs/start-here.md#choose-a-firmware-image) before selecting one.
 
 Firmware source and releases live in
 [rt950-community](https://github.com/amirhadzi/rt950-community). This repository
@@ -53,19 +70,29 @@ no radio firmware code and does not replace compiled boot artwork or themes.
 - Firmware packages are unsigned unless explicitly shown otherwise. SHA-256
   checks detect changed downloads; they do not establish publisher authenticity.
 
-Before installing, download and extract the source archive attached to your
-chosen [firmware release](https://github.com/amirhadzi/rt950-community/releases)
-and read its `docs/install-recovery.md`. That archive also supplies the complete
-overlay, pinned upstream revision, build tools and verification reports. Its
-relative documentation links work after extraction.
+Keep the source archive from your chosen
+[firmware release](https://github.com/amirhadzi/rt950-community/releases) with its
+firmware package and your private recovery records. Its `docs/install-recovery.md`
+contains the native recovery commands. You do not need to build firmware for a
+normal browser update. The archive supplies the source, pinned upstream revision,
+build tools and verification reports; its relative links work after extraction.
 
 Neutral downloads include `tx-bench` (transmit plus diagnostics), `rx-game`
 (receive-only with an original synthetic testroom), and experimental station-data
-profiles for C4FM or D-STAR/C4FM. The station-data profiles use a 144 MHz clock,
+profiles for C4FM or D-STAR/C4FM. The station-data profiles use a 144 MHz processor clock,
 retain analogue transmission and receive digital data without digital voice.
 Personal station assets and licensed E1M1 data are not included. Firmware host
 tests, build checks and handset observations are distinct from physical browser
 validation. See each release's notes for exact hashes, tested features and limits.
+
+## Get help
+
+Report [website, connection or browser-update problems](https://github.com/amirhadzi/rt950-web/issues/new/choose)
+or [community firmware and installation questions](https://github.com/amirhadzi/rt950-community/issues/new/choose).
+Include what you tried, the error, browser/OS and firmware build ID when available.
+Keep backups, PINs, received messages and identifying recordings private.
+The [troubleshooting table](docs/getting-started.md#if-something-does-not-work)
+and [recovery route](docs/start-here.md#recovery) cover common next steps.
 
 ## Local development
 
