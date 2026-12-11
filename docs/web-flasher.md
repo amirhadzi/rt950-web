@@ -1,8 +1,9 @@
 # Update your radio with the web flasher
 
-Use [RT950 Web](https://amirhadzi.github.io/rt950-web/) to update a **Radtel
-RT-950 Pro that already runs compatible community firmware**. Updates use the
-USB programming cable. Bluetooth and the synthetic demo cannot flash firmware.
+For first installation or recovery, begin at [Start here](start-here.md).
+This guide uses [RT950 Web](https://amirhadzi.github.io/rt950-web/#update) to update a
+**Radtel RT-950 Pro that already runs compatible community firmware**. Updates
+use the USB programming cable. Bluetooth and the synthetic demo cannot flash firmware.
 
 As of 3 December 2026, an operator has reported successful USB and Bluetooth
 control. The browser update process has automated tests, but a complete physical
@@ -14,7 +15,7 @@ firmware as experimental.
 | Your radio | What to do |
 | --- | --- |
 | Already running compatible firmware with data layout 3 | Follow this guide. **Check compatibility** confirms the installed layout before writing. |
-| Still running stock firmware, or needs its first migration | Start with [Ferrite Console's backup-first installation workflow](https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio). This web client does not perform initial installation or create the original backup. |
+| Still running stock firmware, or needs its first migration | Follow [First installation from stock](start-here.md#first-installation-from-stock), using Ferrite Console. This web client does not perform initial installation or create the original backup. |
 | Has no reliable backup from this handset | Establish the backup and recovery path first. A backup from another radio is not a substitute. |
 | An earlier update failed and the application no longer connects | Use the native cable recovery procedure described below. The web updater must connect to compatible running firmware before it can start. |
 
@@ -50,9 +51,9 @@ release PTT before starting. Only one application should own the port.
 ## 1. Connect over the cable
 
 1. Power on the radio and attach its programming cable to the computer.
-2. Open [RT950 Web](https://amirhadzi.github.io/rt950-web/) in Chrome. Use the
-   HTTPS address above; opening a downloaded HTML file directly is not the
-   supported connection method.
+2. Open [Update](https://amirhadzi.github.io/rt950-web/#update) in Chrome and
+   choose **Open the firmware updater**. Use the HTTPS address above; opening
+   a downloaded HTML file directly is not the supported connection method.
 3. On compatible firmware, set the cable port to **Auto** or **Link** under
    **MENU → 0 → 9 → 2 → 3**. If a radio PIN is enabled, open **Connection help**
    on the website and enter it in **Radio PIN, if enabled**. The client accepts
@@ -76,9 +77,15 @@ Under **01 Choose firmware**, use one of these options:
 - For your own compatible build, select its complete `.ffw` under **Or open a
   local community package**. The file is read locally and is not uploaded.
 
-The current public profiles are **TX + bench diagnostics** (`tx-bench`) and
-**Receive-only + test room** (`rx-game`). The latter is receive-only. Read the
-release's limits before choosing either experimental profile.
+The **v0.3.0-experimental D-STAR + C4FM station-data** image
+(`tx-digital-data-dstar-144`) retains normal analogue transmission, receives
+digital station data and uses an experimental 144 MHz clock. It has no digital
+speech codec; live D-STAR reception still needs handset validation.
+
+Earlier **TX + bench diagnostics** (`tx-bench`) and **Receive-only + test room**
+(`rx-game`) downloads remain available for their documented uses. They are not
+the new D-STAR image. See [Choose a firmware image](start-here.md#choose-a-firmware-image)
+and each release's notes. All listed releases are experimental.
 
 Public images use neutral artwork and defaults. **To retain custom compiled boot
 art, palette or game assets, choose your personal `.ffw` built with those assets.**
@@ -174,17 +181,22 @@ personal build if necessary; a neutral release does not contain your private art
 | Bootloader does not answer before writing | Read the displayed waiting instruction. If the attempt ends, reconnect and retry only after resolving the cable/bootloader problem. |
 | An error occurs after writing has begun, or the MCU finishes but the assets do not | Keep the package, backup and exact error. Treat it as an incomplete update. If compatible firmware reconnects, recheck and retry the complete package. Otherwise use the native recovery procedure below. |
 
-Download and extract the release's
-[firmware source archive](https://github.com/amirhadzi/rt950-community/releases/download/v0.1.0-experimental/rt950-community-reception-source.zip),
-then read its **`docs/install-recovery.md`** for the native cable updater, a
-backup-aware dry run and recovery steps. Use the matching source/recovery guide
-for a different release. A complete return to stock uses the original backup
-and matching stock firmware through the upstream Console workflow; writing a
+For a quick decision about the next step, read [Recovery](start-here.md#recovery).
+For native cable recovery, open your [chosen firmware release](https://github.com/amirhadzi/rt950-community/releases),
+download its source ZIP and extract it. Read that archive's
+**`docs/install-recovery.md`** for the native updater, backup-aware dry run and
+recovery commands. The [online recovery guide](https://github.com/amirhadzi/rt950-community/blob/main/docs/install-recovery.md)
+is also available; use the archived guide matching your package when following
+commands. A complete return to stock uses the original backup and matching stock
+firmware through the upstream Console workflow; writing a
 stock MCU image alone is not a whole-radio restoration.
 
-When reporting an issue, include the client/release version, firmware profile,
-failed stage and error text after removing personal details. **Do not attach
-radio backups, private profiles, received messages or recordings.** Local files
+Report [website or browser-update problems](https://github.com/amirhadzi/rt950-web/issues/new)
+or [community firmware and installation questions](https://github.com/amirhadzi/rt950-community/issues/new)
+in the appropriate issue tracker. Include the client/release version, firmware
+profile, failed stage and error text when available, after removing personal details.
+Say if a requested detail is unknown. **Do not attach radio backups, private
+profiles, received messages or recordings.** Local files
 selected in this client are not uploaded; ordinary website and firmware-download
 requests still go to the hosting service.
 
