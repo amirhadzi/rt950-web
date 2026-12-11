@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { FirmwareFlasher, prepareStockInstall, uidText } from "../js/flasher.mjs";
 import { parseFirmware, ICONS_LEN } from "../js/firmware.mjs";
 import { createStockBackup } from "../js/stock-backup.mjs";
+import { prepareStockSsb, STOCK_SSB_SHA256 } from "../js/stock-ssb.mjs";
 import { firmware, packageParts, spiBackup, UID, UID_BYTES } from "./firmware-fixtures.mjs";
 
 const encoder = new TextEncoder();
@@ -96,6 +97,9 @@ export class StockRig {
     return this.trace.filter((e) => e.kind === "spi" && e.type === 0x62 &&
       [0, 1, 2].includes(e.payload[0]));
   }
+  get ssbWrites() {
+    return this.trace.filter((e) => e.kind === "spi" && e.type === 0x64 && [0, 1, 2].includes(e.payload[0]));
+  }
   get mcuWrites() {
     return this.trace.filter((e) => e.kind === "boot" && [3, 4].includes(e.command));
   }
@@ -182,6 +186,38 @@ export class StockRig {
         const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
         const op = payload[0];
         rig.trace.push({ kind: "spi", type, payload: payload.slice(), stamped: rig.stamped });
+        if (type === 0x64) {
+          assert.equal(rig.stamped, true, "SSB starts only after normal assets and layout stamp");
+          if (op === 3) {
+            assert.equal(payload.length, 1);
+            if (!rig.ssbStored) return { status: 0, data: Uint8Array.of(0) };
+            const hash = rig.ssbDigest.slice();
+            if (rig.options.badSsbVerify) hash[0] ^= 1;
+            return { status: 0, data: Uint8Array.of(1, ...hash) };
+          }
+          if (op === 0) {
+            assert.equal(payload.length, 37);
+            rig.ssbBytes = new Uint8Array(view.getUint32(1, true)).fill(255);
+            rig.ssbDigest = payload.slice(5);
+            rig.ssbOffset = 0;
+            return { status: 0, data: Uint8Array.of(0) };
+          }
+          if (op === 1) {
+            if (rig.options.ssbProgramStatus)
+              return { status: rig.options.ssbProgramStatus, data: new Uint8Array() };
+            assert.equal(view.getUint16(1, true), rig.ssbOffset);
+            const chunk = payload.subarray(3);
+            assert.ok(chunk.length >= 8 && chunk.length <= 64 && chunk.length % 8 === 0);
+            rig.ssbBytes.set(chunk, rig.ssbOffset);
+            rig.ssbOffset += chunk.length;
+            return { status: 0, data: new Uint8Array() };
+          }
+          assert.equal(op, 2);
+          assert.equal(payload.length, 1);
+          assert.equal(rig.ssbOffset, rig.ssbBytes.length);
+          rig.ssbStored = true;
+          return { status: 0, data: new Uint8Array() };
+        }
         if (type === 0x61) {
           assert.equal(op, 1);
           const address = view.getUint32(1, true), length = view.getUint32(5, true);
@@ -243,16 +279,44 @@ export class StockRig {
   }
 }
 
+// These are invented record bytes, not an actual Si473x patch. Only their
+// digest is substituted while preparing the private handle. All source-file,
+// archive and firmware hashes still use the real implementation.
+export function syntheticSsbSource() {
+  const image = new Uint8Array(0x3000).fill(255);
+  image.set(packageParts().image);
+  const patch = new Uint8Array(4096).fill(0x33);
+  for (let offset = 0; offset < patch.length; offset += 8)
+    patch[offset] = offset === 0 ? 0x15 : 0x16;
+  image.set(patch, 0x1000);
+  const btf = new Uint8Array(image.length + 1024);
+  btf.set(image.subarray(0, 1024));
+  btf.set(image.subarray(1024), 2048);
+  return { btf, patch };
+}
+export async function syntheticSsb(t) {
+  const source = syntheticSsbSource();
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  const mocked = t.mock.method(crypto.subtle, "digest", async (algorithm, input) => {
+    const bytes = new Uint8Array(input.buffer ?? input, input.byteOffset ?? 0, input.byteLength);
+    if (bytes.length === source.patch.length && bytes.every((value, index) => value === source.patch[index]))
+      return Uint8Array.from(Buffer.from(STOCK_SSB_SHA256, "hex")).buffer;
+    return digest(algorithm, input);
+  });
+  try { return { ...source, handle: await prepareStockSsb(source.btf) }; }
+  finally { mocked.mock.restore(); }
+}
+
 export async function stockReady({
   rig = new StockRig(), captured = undefined, savedBackupBytes,
-  allowUnsigned = true, sameRadioConfirmed = true, readerClient,
+  allowUnsigned = true, sameRadioConfirmed = true, readerClient, stockSsb = null,
 } = {}) {
   captured ??= await fixtureCapture();
   const image = await parseFirmware(firmware());
   const args = {
     transport: rig, firmware: image, capturedBackup: captured,
     savedBackupBytes: savedBackupBytes ?? captured.bytes.slice(),
-    readerClient: readerClient ?? rig.readerClient, allowUnsigned, sameRadioConfirmed,
+    readerClient: readerClient ?? rig.readerClient, allowUnsigned, sameRadioConfirmed, stockSsb,
   };
   const prepared = await prepareStockInstall(args);
   return {

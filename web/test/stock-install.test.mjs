@@ -1,17 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { prepareStockSsb, STOCK_SSB_SHA256 } from "../js/stock-ssb.mjs";
 import { parseFirmware } from "../js/firmware.mjs";
 import { firmware as packFirmware } from "./firmware-fixtures.mjs";
 import { createStockBackup } from "../js/stock-backup.mjs";
 import { FlashError, prepareStockInstall } from "../js/flasher.mjs";
 import {
   StockRig, stockInput, stockReady, fixtureCapture, storageHeader,
-  referenceCrc32, OTHER_UID, OTHER_UID_BYTES, packageParts,
+  referenceCrc32, OTHER_UID, OTHER_UID_BYTES, packageParts, syntheticSsb,
 } from "./stock-install-fixtures.mjs";
 
 function noWrites(rig) {
   assert.equal(rig.mcuWrites.length, 0, "no MCU count/data command may escape refusal");
   assert.equal(rig.spiWrites.length, 0, "no SPI mutation may escape refusal");
+  assert.equal(rig.ssbWrites.length, 0, "no SSB mutation may escape refusal");
 }
 async function installFailure(options, pattern, stage) {
   await assert.rejects(options.rig.flasher().install(options), (error) => {
@@ -253,4 +255,66 @@ test("aborted stock preflight propagates cancellation and never grants a write p
     else assert.ok(checkedCrc <= 1);
     noWrites(rig);
   }
+});
+
+
+test("stock SSB proof rejects forged unavailable and wrong-source handles before reader access", async (t) => {
+  const { handle } = await syntheticSsb(t);
+  const missing = await prepareStockSsb(packageParts().btf);
+  for (const [stockSsb, pattern] of [
+    [{ ...handle }, /not prepared/],
+    [missing, /not supported/],
+    [handle, /does not come from/],
+  ]) {
+    const rig = new StockRig();
+    await assert.rejects(stockReady({ rig, stockSsb }), pattern);
+    assert.equal(rig.trace.length, 0);
+    noWrites(rig);
+  }
+});
+
+async function ssbReady(t, options = {}) {
+  const { handle, patch } = await syntheticSsb(t);
+  const input = { ...stockInput(), stockFirmwareSha256: handle.stockFirmwareSha256 };
+  const rig = new StockRig(input, options), captured = await createStockBackup(input);
+  return { ...await stockReady({ rig, captured, stockSsb: handle }), patch };
+}
+
+test("stock SSB preservation follows verified assets and requires final radio patch hash", async (t) => {
+  const ready = await ssbReady(t), progress = [];
+  assert.equal(ready.preflight.ssbIncluded, true);
+  const result = await ready.rig.flasher().install({ ...ready, onProgress: (p) => progress.push(p) });
+  assert.equal(result.complete, true);
+  assert.equal(result.ssbVerified, true);
+  assert.equal(result.layoutStamped, true);
+  assert.equal(result.partsVerified, 1);
+  assert.deepEqual(ready.rig.ssbBytes, ready.patch);
+  assert.equal(Buffer.from(ready.rig.ssbDigest).toString("hex"), STOCK_SSB_SHA256);
+  const trace = ready.rig.trace;
+  const firstSsb = trace.findIndex((entry) => entry.type === 0x64);
+  const finalPartCrc = trace.findIndex((entry) => entry.type === 0x61 && entry.stamped);
+  assert.ok(finalPartCrc >= 0 && finalPartCrc < firstSsb);
+  const commands = trace.filter((entry) => entry.type === 0x64);
+  assert.deepEqual(commands.map((entry) => entry.payload[0]), [3, 0, ...new Array(64).fill(1), 2, 3]);
+  assert.ok(progress.some((p) => p.stage === "ssb" && p.canCancel === false));
+  assert.equal(progress.at(-1).stage, "complete");
+});
+
+test("failed SSB programming or final verification cannot report a complete installation", async (t) => {
+  for (const [options, pattern] of [
+    [{ ssbProgramStatus: 4 }, /refused SSB/],
+    [{ badSsbVerify: true }, /did not verify/],
+  ]) {
+    const ready = await ssbReady(t, options), stages = [];
+    await installFailure({ ...ready, onProgress: (p) => stages.push(p.stage) }, pattern, "ssb");
+    assert.equal(ready.rig.stamped, true);
+    assert.ok(ready.rig.ssbWrites.length > 0);
+    assert.equal(stages.includes("complete"), false);
+  }
+});
+
+test("failed normal asset verification prevents all SSB operations", async (t) => {
+  const ready = await ssbReady(t, { badFinalCrc: true });
+  await installFailure(ready, /CRC readback mismatch/, "stamp");
+  assert.equal(ready.rig.trace.some((entry) => entry.type === 0x64), false);
 });

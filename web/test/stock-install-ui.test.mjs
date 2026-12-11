@@ -1,20 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { prepareStockSsb } from "../js/stock-ssb.mjs";
 import { StockInstallUI } from "../js/stock-install-ui.mjs";
 import { SerialTransport } from "../js/transports.mjs";
 import { StockReaderClient, STOCK_READER } from "../js/stock-reader.mjs";
 import { FirmwareFlasher, bootCrc16 } from "../js/flasher.mjs";
 import { parseFirmware } from "../js/firmware.mjs";
 import { firmware, packageParts } from "./firmware-fixtures.mjs";
-import { stockInput, referenceCrc32 } from "./stock-install-fixtures.mjs";
+import { stockInput, referenceCrc32, syntheticSsb, syntheticSsbSource } from "./stock-install-fixtures.mjs";
 
 const ids = [
   "recovery-file", "firmware-file", "latest", "connect", "reader-install",
   "reader-resume", "capture", "save", "saved-file", "check", "install",
   "disconnect", "cancel", "stock-confirm", "reader-confirm", "unsigned",
   "install-confirm", "status", "progress", "recovery-summary",
-  "firmware-summary", "release-notes", "backup-summary",
+  "firmware-summary", "release-notes", "backup-summary", "ssb-skip", "ssb-warning",
 ];
 class Element {
   constructor(id = "") {
@@ -458,4 +459,69 @@ test("reconnecting with a saved backup requires confirmed reader startup before 
   await ui.$("reader-resume").fire("click");
   assert.equal(ui.readerReady, true);
   assert.equal(ui.$("check").disabled, false);
+});
+
+
+test("missing and unknown SSB require acknowledgement before reader write and preflight", async (t) => {
+  const { ui } = await savedUI(t);
+  let readerAttempts = 0;
+  t.mock.method(globalThis, "fetch", async () => { readerAttempts++; throw new Error("Unexpected reader download"); });
+  for (const source of [packageParts().btf, syntheticSsbSource().btf]) {
+    ui.stockSsb = await prepareStockSsb(source);
+    assert.equal(ui.stockSsb.available, false);
+    ui.readerReady = false;
+    ui.$("ssb-skip").checked = false;
+    ui.availability();
+    assert.equal(ui.$("ssb-warning").hidden, false);
+    assert.equal(ui.$("reader-install").disabled, true);
+    await assert.rejects(ui.installReader(), /continue without.*SSB/);
+    assert.equal(readerAttempts, 0);
+    ui.readerReady = true;
+    ui.availability();
+    assert.equal(ui.$("check").disabled, true);
+    await assert.rejects(ui.check(), /continue without USB/);
+    assert.equal(ui.prepared, null);
+    ui.$("ssb-skip").checked = true;
+    await ui.$("ssb-skip").fire("change");
+    assert.equal(ui.$("check").disabled, false);
+    ui.readerReady = false;
+    ui.availability();
+    assert.equal(ui.$("reader-install").disabled, false);
+    ui.readerReady = true;
+    ui.availability();
+    await ui.$("check").fire("click");
+    assert.equal(ui.prepared.preflight.ssbIncluded, false);
+    ui.$("ssb-skip").checked = false;
+    await ui.$("ssb-skip").fire("change");
+    assert.equal(ui.prepared, null);
+    assert.equal(ui.$("install").disabled, true);
+  }
+});
+
+test("a supported local SSB patch is included automatically and does not require skipping", async (t) => {
+  const { ui } = await capturedUI(t);
+  const { handle } = await syntheticSsb(t);
+  ui.stockSsb = handle;
+  ui.stockHash = handle.stockFirmwareSha256;
+  await ui.$("capture").fire("click");
+  ui.$("saved-file").files = [selectedFile(ui.captured.bytes)];
+  await ui.$("saved-file").fire("change");
+  assert.equal(ui.$("ssb-skip").checked, false);
+  assert.equal(ui.$("ssb-warning").hidden, true);
+  assert.equal(ui.$("check").disabled, false);
+  await ui.$("check").fire("click");
+  assert.equal(ui.prepared.preflight.ssbIncluded, true);
+  assert.equal(ui.$("install").disabled, false);
+});
+
+test("selecting a different stock file clears the previous SSB loss acknowledgement", async (t) => {
+  const { ui } = controller(t);
+  await files(ui);
+  ui.$("ssb-skip").checked = true;
+  ui.$("recovery-file").files = [selectedFile(packageParts().btf, "stock.btf")];
+  await ui.$("recovery-file").fire("change");
+  assert.equal(ui.$("ssb-skip").checked, false);
+  assert.equal(ui.stockSsb.status, "missing");
+  assert.equal(ui.$("ssb-warning").hidden, false);
+  assert.equal(ui.stockHash, ui.stockSsb.stockFirmwareSha256);
 });
