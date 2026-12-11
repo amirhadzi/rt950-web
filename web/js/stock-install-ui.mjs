@@ -266,7 +266,10 @@ export class StockInstallUI {
       throw error;
     } finally {
       this.prepared = null;
-      if (this.communityWritten) await this.close(false);
+      if (this.communityWritten) {
+        try { await this.close(false); }
+        catch (error) { this.activity(`Cable close failed: ${error.message}. Keep the installation result above.`, true); }
+      }
     }
   }
   async close(show = true) {
