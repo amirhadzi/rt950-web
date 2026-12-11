@@ -4,6 +4,7 @@ import * as fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { githubCatalog } from "./releases.mjs";
+import { verifyMinisign, RELEASE_KEY } from "../js/firmware.mjs";
 
 const WEB_ROOT = fileURLToPath(new URL("../", import.meta.url));
 const ROOT_FILES = [
@@ -20,6 +21,41 @@ const JS_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*\.(?:mjs|js)$/;
 const DIR_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const MAX_STATIC_FILE = 2 * 1024 * 1024;
 const MAX_STATIC_TOTAL = 12 * 1024 * 1024;
+// Official Ferrite v0.9.9 assets, versioned locally without changing their bytes.
+// This explicit pair is the only binary input admitted from web/reader.
+const READER_ASSETS = [
+  {
+    name: "ferrite-reader-0.9.9.btf",
+    size: 38912,
+    sha256: "3374ffb873b7d2cf22ec1c77f3a7bb0ab444b0267120120a5245ad83ec41114b",
+  },
+  {
+    name: "ferrite-reader-0.9.9.btf.minisig",
+    size: 284,
+    sha256: "9cf5216635613ed4fd91c88d193ab903557420ee6c9c80f0f801c93b0ea3a8b0",
+  },
+];
+
+async function verifyReaderAssets(assets) {
+  const needed =
+    assets.has("js/stock-reader.mjs") ||
+    READER_ASSETS.some(({ name }) => assets.has(`reader/${name}`));
+  if (!needed) return;
+  for (const asset of READER_ASSETS) {
+    const data = assets.get(`reader/${asset.name}`);
+    if (!data) throw new Error(`Required reader asset missing: ${asset.name}`);
+    if (data.length !== asset.size)
+      throw new Error(`Pinned reader asset has the wrong size: ${asset.name}`);
+    if (createHash("sha256").update(data).digest("hex") !== asset.sha256)
+      throw new Error(`Pinned reader asset SHA-256 mismatch: ${asset.name}`);
+  }
+  // Check the same immutable snapshot that assetVersion and output writing use.
+  await verifyMinisign(
+    assets.get(`reader/${READER_ASSETS[0].name}`),
+    assets.get(`reader/${READER_ASSETS[1].name}`),
+    RELEASE_KEY,
+  );
+}
 
 function within(child, parent) {
   const relative = path.relative(parent, child);
@@ -103,6 +139,22 @@ export async function staticFiles(source) {
     }
   }
   if (await exists(path.join(root, "js"))) await modules("js");
+  const reader = path.join(root, "reader");
+  const needsReader = await exists(path.join(root, "js", "stock-reader.mjs"));
+  if (needsReader || (await exists(reader))) {
+    if (!(await exists(reader)))
+      throw new Error("Required reader assets are missing");
+    const stat = await fs.lstat(reader);
+    if (!stat.isDirectory() || stat.isSymbolicLink())
+      throw new Error("Reader assets must be in a real directory, without symlinks");
+    for (const { name } of READER_ASSETS) {
+      const filename = path.join(reader, name);
+      if (!(await exists(filename)))
+        throw new Error(`Required reader asset missing: ${name}`);
+      await regularFile(filename);
+      found.push(path.join("reader", name));
+    }
+  }
   const notices = path.join(root, "..", "notices");
   const noticeStat = await fs.lstat(notices);
   if (!noticeStat.isDirectory() || noticeStat.isSymbolicLink())
@@ -434,6 +486,7 @@ export async function buildSite({
       relative.split(path.sep).join("/"),
       await fs.readFile(sourceFile(src, relative)),
     );
+  await verifyReaderAssets(assets);
   const version = assetVersion(assets);
   const releases = repository
     ? await catalogLoader(repository, { channel })
