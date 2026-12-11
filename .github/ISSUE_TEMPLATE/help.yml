@@ -1,0 +1,54 @@
+name: Website, connection or flashing help
+description: Ask for help with the web client or report a problem. Fill in what you know.
+title: "[Web help] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Tell us what happened and we will help work out the next step.
+        Please do not upload radio backups, PINs, calibration files, received messages, personal artwork or recordings.
+        If an update is still writing, keep its page open and the radio powered and connected.
+        For a problem with the radio firmware itself, use [firmware help](https://github.com/amirhadzi/rt950-community/issues/new/choose).
+  - type: dropdown
+    id: task
+    attributes:
+      label: What were you trying to do?
+      options:
+        - Connect or control the radio
+        - Update existing community firmware
+        - Install for the first time
+        - Recover after a failed update
+        - Use a receive tool, log, survey, picture or audio
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What did you click, what did you expect and what appeared instead? Copy the exact error or failed stage after removing personal details.
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Computer, browser and connection
+      placeholder: "For example: Windows 11, Chrome, programming cable"
+  - type: input
+    id: firmware
+    attributes:
+      label: Radio and firmware, if known
+      description: Radio model and release/build from Connection details or the handset About screen. It is fine to say you do not know.
+  - type: dropdown
+    id: state
+    attributes:
+      label: Does the radio start now?
+      options:
+        - "Yes"
+        - "No"
+        - I am not sure
+  - type: textarea
+    id: tried
+    attributes:
+      label: Anything you have already tried
+      description: For update problems, say whether you have the original backup from this radio. Keep the backup private.
