@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { parseFirmware } from "../js/firmware.mjs";
+import { firmware as packFirmware } from "./firmware-fixtures.mjs";
 import { createStockBackup } from "../js/stock-backup.mjs";
-import { FlashError } from "../js/flasher.mjs";
+import { FlashError, prepareStockInstall } from "../js/flasher.mjs";
 import {
   StockRig, stockInput, stockReady, fixtureCapture, storageHeader,
   referenceCrc32, OTHER_UID, OTHER_UID_BYTES, packageParts,
@@ -216,5 +218,39 @@ test("reconnect verifies UID build storage header calibration and final part CRC
     const ready = await stockReady({ rig: new StockRig(undefined, options) });
     await installFailure(ready, pattern, "stamp");
     assert.equal(ready.rig.stamped, true);
+  }
+});
+
+test("aborted stock preflight propagates cancellation and never grants a write proof", async () => {
+  const captured = await fixtureCapture();
+  for (const when of ["already-aborted", "between-inspect-and-crc"]) {
+    const rig = new StockRig(), controller = new AbortController();
+    const parsed = await parseFirmware(packFirmware());
+    let inspected = 0, checkedCrc = 0, granted;
+    const inspect = rig.readerClient.inspect;
+    rig.readerClient.inspect = async (options) => {
+      assert.equal(options.signal, controller.signal);
+      inspected++;
+      return inspect(options);
+    };
+    rig.readerClient.flashCrc = async (options) => {
+      assert.equal(options.signal, controller.signal);
+      checkedCrc++;
+      // Even a reader that finishes a pending read after cancellation must not
+      // cause preflight to grant its private approval.
+      return { capacity: rig.spi.length, crc32: referenceCrc32(rig.spi) };
+    };
+    if (when === "already-aborted") controller.abort();
+    await assert.rejects(prepareStockInstall({
+      transport: rig, firmware: parsed, capturedBackup: captured,
+      savedBackupBytes: captured.bytes, readerClient: rig.readerClient,
+      allowUnsigned: true, sameRadioConfirmed: true, signal: controller.signal,
+      onProgress: () => { controller.abort(); },
+    }).then((proof) => { granted = proof; }), /cancelled/);
+    assert.equal(granted, undefined);
+    assert.equal(inspected, when === "already-aborted" ? 0 : 1);
+    if (when === "already-aborted") assert.equal(checkedCrc, 0);
+    else assert.ok(checkedCrc <= 1);
+    noWrites(rig);
   }
 });
