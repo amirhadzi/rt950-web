@@ -96,7 +96,7 @@ class Rig {
             1,
             version.length,
             ...version,
-            0x40,
+            rig.options.buildFlags ?? 0x40,
             4,
             3,
             rig.layout,
@@ -127,7 +127,7 @@ class Rig {
             ...version,
             ...new Uint8Array(8),
             0,
-            0x40,
+            rig.options.buildFlags ?? 0x40,
             ...rig.uid,
             3,
             rig.layout,
@@ -208,9 +208,11 @@ class Rig {
 }
 async function ready(
   rig = new Rig(),
-  { backup, allowUnsigned = true, sameRadioConfirmed = true } = {},
+  { backup, allowUnsigned = true, sameRadioConfirmed = true, kind = "rx" } = {},
 ) {
-  const f = await parseFirmware(firmware()),
+  const parts = packageParts();
+  parts.manifest.kind = kind;
+  const f = await parseFirmware(firmware(parts)),
     b = backup ?? (await parseBackup(backupArchive(), "test.fbin")),
     link = rig.link();
   const preflight = await prepareUpdate({
@@ -266,6 +268,22 @@ test("complete MCU plus SPI erase/program/readback/stamp/reconnect succeeds", as
       .filter((p) => ["mcu", "spi", "stamp"].includes(p.stage))
       .every((p) => p.canCancel === false),
   );
+});
+test("tx-144 update requires ordinary transmit capability without bench capability", async () => {
+  const opts = await ready(new Rig({ buildFlags: 0x41 }), { kind: "tx-144" });
+  const result = await opts.rig.flasher().install(opts);
+  assert.equal(result.complete, true);
+  assert.equal(result.partsVerified, 1);
+  assert.equal(opts.rig.stamped, true);
+  for (const [buildFlags, expected] of [
+    [0x40, /Running transmit capability/],
+    [0xc1, /Running bench capability/],
+  ]) {
+    const bad = await ready(new Rig({ buildFlags }), { kind: "tx-144" });
+    await assert.rejects(bad.rig.flasher().install(bad), expected);
+    assert.equal(bad.rig.stamped, false);
+    assert(!bad.rig.operations.some(([type]) => type === 0x62), "mismatch cannot write SPI assets");
+  }
 });
 test("missing backup, unsigned acknowledgement, BLE, wrong UID and initial layout refuse before writes", async () => {
   const rig = new Rig(),

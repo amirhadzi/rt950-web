@@ -33,6 +33,23 @@ test("valid package is immutable, copied, unsigned, and fully described", async 
   a.btf.fill(0);
   assert.notEqual(firmwareRecord(f).btf[1], 0);
 });
+test("the explicit tx-144 package kind is accepted without allowing arbitrary clock suffixes", async () => {
+  const p = packageParts();
+  p.manifest.kind = "tx-144";
+  const parsed = await parseFirmware(firmware(p));
+  assert.equal(parsed.manifest.kind, "tx-144");
+  assert.equal(parsed.manifest.build, p.manifest.build);
+  assert.equal(parsed.mcuBytes, p.image.length);
+  assert.equal(parsed.parts.length, 1);
+  assert.equal(parsed.signed, false);
+  for (const kind of ["tx-120", "tx-145", "tx-144-personal", "txbench-144", "rx-144"]) {
+    p.manifest.kind = kind;
+    await assert.rejects(parseFirmware(firmware(p)), /Unknown firmware build kind/);
+  }
+  p.manifest.kind = "tx-144";
+  p.manifest.files[1].addr = 0xf000;
+  await assert.rejects(parseFirmware(firmware(p)), /SPI|protected/);
+});
 test("reject hash, model, layout, vector and build identity mismatches", async () => {
   const alterations = [
     (p) => (p.part[40] ^= 1),
@@ -44,10 +61,13 @@ test("reject hash, model, layout, vector and build identity mismatches", async (
     },
     (p) => (p.manifest.build = "different"),
   ];
-  for (const alter of alterations) {
-    const p = packageParts();
-    alter(p);
-    await assert.rejects(parseFirmware(firmware(p)));
+  for (const kind of ["rx", "tx-144"]) {
+    for (const alter of alterations) {
+      const p = packageParts();
+      p.manifest.kind = kind;
+      alter(p);
+      await assert.rejects(parseFirmware(firmware(p)));
+    }
   }
   const p = packageParts();
   p.btf[0xbe0] = 0;

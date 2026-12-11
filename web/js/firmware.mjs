@@ -296,7 +296,7 @@ export async function parseFirmware(input) {
     "Unsupported firmware format, model or data layout",
   );
   insist(
-    ["rx", "tx", "txbench", "bringup"].includes(m.kind),
+    ["rx", "tx", "tx-144", "txbench", "bringup"].includes(m.kind),
     "Unknown firmware build kind",
   );
   insist(
