@@ -14,6 +14,7 @@ import {
 } from "./js/catalog.mjs?v=0.1.0-2";
 import { DemoRadio } from "./js/demo.mjs";
 import { FeatureConsole } from "./js/features.mjs";
+import { StockInstallUI } from "./js/stock-install-ui.mjs";
 
 const $ = (id) => document.getElementById(id);
 let radio = null,
@@ -26,6 +27,7 @@ let radio = null,
   pollErrors = 0,
   ownedSurveyRun = null;
 let features = null;
+let stock = null;
 let firmware = null,
   backup = null,
   preflight = null,
@@ -70,7 +72,7 @@ function invalidPreflight() {
 }
 function availability() {
   const connected = !!radio;
-  const locked = busy || flashing || !!features?.wireBusy;
+  const locked = busy || flashing || !!features?.wireBusy || !!stock?.active;
   document
     .querySelectorAll("[data-radio]")
     .forEach(
@@ -78,15 +80,15 @@ function availability() {
         (b.disabled = !connected || locked || b.dataset.unavailable === "true"),
     );
   $("connect-serial").disabled =
-    connected || busy || !globalThis.isSecureContext || !navigator.serial;
+    connected || locked || !globalThis.isSecureContext || !navigator.serial;
   $("connect-ble").disabled =
-    connected || busy || !globalThis.isSecureContext || !navigator.bluetooth;
+    connected || locked || !globalThis.isSecureContext || !navigator.bluetooth;
   $("connect-serial").hidden = connected;
   $("connect-ble").hidden = connected;
   $("disconnect").hidden = !connected;
   $("disconnect").disabled = locked;
-  $("demo").disabled = busy || connected;
-  $("welcome-demo").disabled = busy || connected;
+  $("demo").disabled = locked || connected;
+  $("welcome-demo").disabled = locked || connected;
   $("refresh-releases").disabled = locked;
   $("preflight").disabled =
     locked ||
@@ -114,10 +116,11 @@ function availability() {
   document
     .querySelectorAll("[data-release-file]")
     .forEach((b) => (b.disabled = locked));
-  features?.availability({ busy, flashing, connected });
+  features?.availability({ busy: busy || !!stock?.active, flashing, connected });
+  stock?.availability();
 }
 async function action(fn, { label } = {}) {
-  if (busy || flashing || features?.wireBusy) return;
+  if (busy || flashing || features?.wireBusy || stock?.active) return;
   busy = true;
   availability();
   clearNotice();
@@ -194,6 +197,7 @@ async function disconnect({ stopOwned = true, audioStopped = false } = {}) {
   availability();
 }
 async function connect(kind) {
+  if (busy || flashing || features?.wireBusy || stock?.active || radio) return;
   // requestPort/requestDevice remain in the click's user activation, before any await.
   const pending =
     kind === "serial"
@@ -599,7 +603,7 @@ async function releases() {
   }
 }
 async function install() {
-  if (!preflight || busy || flashing || features?.wireBusy) return;
+  if (!preflight || busy || flashing || features?.wireBusy || stock?.active) return;
   flashing = true;
   canCancel = true;
   abortUpdate = new AbortController();
@@ -659,7 +663,7 @@ async function install() {
 features = new FeatureConsole({
   radio: () => radio,
   transport: () => transport,
-  locked: () => busy || flashing,
+  locked: () => busy || flashing || !!stock?.active,
   run: action,
   refresh,
   switchTab,
@@ -671,11 +675,17 @@ features = new FeatureConsole({
   connectionLost: () => disconnect({ stopOwned: false, audioStopped: true }),
   surveyActive: () => surveyRunning || ownedSurveyRun !== null,
 });
+stock = new StockInstallUI({
+  blocked: () => busy || flashing || !!features?.wireBusy || !!radio,
+  changed: availability,
+  notice,
+  activity,
+});
 $("connect-serial").addEventListener("click", () => connect("serial"));
 $("connect-ble").addEventListener("click", () => connect("ble"));
 for (const id of ["demo", "welcome-demo"])
   $(id).addEventListener("click", () => {
-    if (radio || busy || flashing || features?.wireBusy) return;
+    if (radio || busy || flashing || features?.wireBusy || stock?.active) return;
     switchTab("control");
     connect("demo");
   });
@@ -869,7 +879,8 @@ window.addEventListener("beforeunload", (event) => {
     flashing ||
     ownedSurveyRun !== null ||
     features.wireBusy ||
-    features.pictureAbort
+    features.pictureAbort ||
+    stock?.needsUnloadWarning
   ) {
     event.preventDefault();
     event.returnValue = "";

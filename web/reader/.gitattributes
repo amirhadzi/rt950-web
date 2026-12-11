@@ -1,0 +1,3 @@
+# Preserve the exact signed upstream bytes even on Windows checkouts.
+ferrite-reader-0.9.9.btf -text
+ferrite-reader-0.9.9.btf.minisig -text

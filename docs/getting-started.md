@@ -14,7 +14,7 @@ features still need physical handset validation.
 
 | Your radio | Next step |
 | --- | --- |
-| Still running stock firmware | Use [First installation](start-here.md#first-installation-from-stock). Ferrite Console saves the original backup before installation. The browser cannot perform this first step. |
+| Still running stock firmware | Use [First installation](start-here.md#first-installation-from-stock). The browser can install a reader, create and verify your original backup, then install community firmware. Physical first-install testing is pending. |
 | Already running compatible community firmware | Connect below. For firmware changes, follow [Update over USB](start-here.md#update-over-usb). |
 | Running a personal image with custom artwork or game assets | Keep the personal profile and matching image. A neutral download can replace compiled customisations. Read the personal-image section of the [flashing guide](web-flasher.md) before updating. |
 | An update failed or the radio no longer connects | Start with [Recovery](start-here.md#recovery). Keep the error and this handset's original backup. |

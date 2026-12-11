@@ -6,7 +6,7 @@ use a published download.
 | Your situation | Start here |
 | --- | --- |
 | You want to look around first | [Explore RT950 Web](https://amirhadzi.github.io/rt950-web/#start), then choose **Try the demo**. It does not connect to a radio. |
-| The radio still has its original stock firmware | [First installation](#first-installation-from-stock), using the native Ferrite Console app. |
+| The radio still has its original stock firmware | [First installation](#first-installation-from-stock), including a browser-created backup. |
 | Compatible community firmware is already installed | [Update over USB](#update-over-usb). The compatibility check must pass before writing. |
 | An update failed or the radio no longer connects | [Recovery](#recovery). Keep the error and your original backup. |
 | You are unsure which firmware is installed | Check the handset's About screen. [Ask the community](https://github.com/amirhadzi/rt950-community/issues/new/choose) before installing. |
@@ -44,40 +44,70 @@ Saved settings and a recovery backup do not add those assets to a neutral image.
 
 ## First installation from stock
 
-The browser does not create the original backup or perform the first migration
-from stock. Use the native **Ferrite Console** app for that step. The following
-sequence follows the [pinned upstream instructions](https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio)
-and [Console's installation screens](https://github.com/FerriteFW/console/blob/v0.9.12/src/lib/components/InstallWizard.svelte).
-Follow the prompts shown by your installed Console version.
+Open [First install](https://amirhadzi.github.io/rt950-web/#first-install) in
+desktop Chrome. The browser handles the original backup and community install
+without the desktop Console. **This new sequence has passed simulated protocol
+and failure tests, but has not yet been tested on a physical stock radio.**
 
-1. Confirm that the handset is a Radtel RT-950 Pro. Charge its battery above 50%
-   and keep power reliable. Close other programs using its programming cable.
-2. Download Ferrite Console from its [official releases](https://github.com/FerriteFW/console/releases).
-   Choose the Windows portable `.exe`, macOS `.dmg` or Linux `.AppImage` for your
-   computer. Open the app and connect the radio with its programming cable.
-3. Open **Install** in Console and follow **Connect → Back up → Install → Done**.
-   Use **Save the backup…**, save the whole-radio backup, then confirm **I have
-   saved it** only after saving. Keep a second copy and identify privately which
-   handset it belongs to. A settings or channel export is not this backup.
-4. Keep the recovery files from this handset. Obtain the matching stock firmware
-   separately from [Radtel's downloads](https://www.radtels.com/pages/software-download)
-   or your dealer. On Radtel's page, find **RT-950 PRO → Firmware**, not the
-   RT-950 section or CPS programming software. Console does not create this
-   stock `.BTF` file. If marker and icon files were saved separately, keep them
-   too. If the backup or matching stock firmware is missing or uncertain, stop
-   and ask for help before replacing firmware.
-5. Choose **Install Ferrite** when ready and follow Console's instructions. Keep
-   power and the cable connected during writing. Finish the radio's first-run
-   setup and check that it starts normally before closing Console. This installs
-   upstream Ferrite; the community package is a separate update.
-6. To install a community image afterwards, use [Update over USB](#update-over-usb).
-   Proceed only if the web compatibility check accepts the installed firmware
-   and data layout. If it refuses, stop and ask for help.
+1. Confirm that the handset is a Radtel RT-950 Pro. Charge its battery above 50%,
+   keep the computer awake and close other programs using the programming cable.
+   Disconnect normal radio control in this website before starting.
+2. Obtain the matching original stock `.BTF` from [Radtel](https://www.radtels.com/pages/software-download)
+   or your dealer. Choose **RT-950 PRO → Firmware**, not the base RT-950 or CPS
+   channel software. Extract a ZIP download first, then select its BTF in step 1
+   and keep the file. The browser checks
+   its structure, but you must establish that its model and version match your
+   handset. The backup cannot recreate this original program. If the BTF contains
+   the supported stock SSB patch, the browser transfers it locally and verifies
+   it to retain USB/LSB/CW reception. No patch bytes are uploaded or redistributed.
+   If it is missing or unknown, choose another matching stock file, use Console's
+   documented workflow, or explicitly accept continuing without those modes.
+3. Choose **Load latest D-STAR/C4FM release**, or select a complete community
+   `.ffw` file. Read its release notes and limitations. Neither file selection
+   writes anything to the radio.
+4. Connect the cable and read the two confirmations. **Install backup reader**
+   writes a small verified program to the radio's MCU application flash before
+   the backup can be read. It replaces the running stock program, while leaving
+   original SPI data, calibration, marker and menu icons intact. It is not a RAM
+   download. If you stop here, the reader remains installed; returning to stock
+   needs the matching stock BTF. [Reader provenance](reader-provenance.md).
+5. Choose **Read original backup**. Allow several minutes for the full flash
+   read and independent CRC check. Choose **Save original backup (.fbin)**,
+   save the file, then reopen that saved file in the next field. The browser
+   compares it byte for byte with this capture before enabling installation.
+   Downloading or ticking a box alone cannot pass that check.
+6. Keep a second copy of the `.fbin` and the matching stock `.BTF`. The `.fbin`
+   contains original SPI storage, marker, menu icons and radio identity. It is
+   compatible with Console's backup format. Keep it private and label it for
+   this handset. A channel export or another handset's backup will not do.
+7. Accept the unsigned-package notice if applicable and the storage-reset
+   acknowledgement. Choose **Check this radio and backup**. It rechecks the
+   handset, capacity, marker, icons and complete SPI CRC. Installation needs a
+   4 or 8 MiB storage chip. A 2 MiB backup can be saved, but installation is refused.
+8. Choose **Install community firmware**. Keep the same radio and cable
+   connected until final completion. The installer rechecks before writing,
+   waits for first-boot storage initialization, compares the recorded calibration
+   CRC, writes and verifies all package assets, then verifies the restarted build.
+   It imports and verifies the supported SSB patch from your selected stock BTF
+   when available.
+9. Finish the first-run setup on the handset. Reconnect under **Radio control**
+   and check reception and the display. Enter your desired settings and channels.
+   Stock channels and recordings are in the recovery backup, but are not imported
+   automatically into the new community storage.
 
-Console's **Back to stock** workflow uses the original backup and matching stock
-firmware. Keep both. These are upstream-documented steps, not a new physical
-first-install or recovery test. For a Console-specific problem, use
-[Console's issue tracker](https://github.com/FerriteFW/console/issues).
+If a read is interrupted, use **Reconnect to installed reader** and repeat the
+capture while the original SPI data remains intact. A page reload loses the
+in-memory capture proof, so a fresh full capture and saved-file check are needed.
+If community writing started and failed, use [Recovery](#recovery); do not try
+to make an original backup from the partially installed community image.
+If the final SSB import fails, keep the stock BTF and the reported error. The
+community application may already run, but USB/LSB/CW support is unconfirmed;
+ask for patch-import help instead of restarting the stock-backup procedure.
+
+The [Ferrite Console app](https://github.com/FerriteFW/console/releases) remains
+an alternative for its documented installation and **Back to stock** workflows.
+A full return to stock uses this handset's original backup and matching stock
+firmware. A BTF alone cannot restore data after community storage was initialized.
 The Ferrite project does not provide support for this community derivative.
 
 ## Update over USB

@@ -120,7 +120,7 @@
             <a class="start-card" href="#first-install">
               <span class="eyebrow">FIRST INSTALLATION</span>
               <h2>My radio has its original software</h2>
-              <p>Make your radio's recovery backup and install with the desktop Console.</p>
+              <p>Save the original backup and install through your browser over the programming cable.</p>
               <span class="card-action">Prepare a first installation →</span>
             </a>
             <a class="start-card" href="#update">
@@ -167,46 +167,92 @@
           <div class="page-heading"><div>
             <span class="eyebrow">ORIGINAL / STOCK SOFTWARE</span>
             <h1 id="first-install-title">Your first installation<span class="accent">.</span></h1>
-            <p>Use the desktop Console to back up your radio and prepare it for community firmware.</p>
+            <p>Back up your original radio and install community firmware here, over USB.</p>
           </div></div>
           <section class="panel guide">
-            <h2>1. Get your equipment ready</h2>
+            <h2>Before you start</h2>
             <p>You need an RT-950 Pro, its programming cable, a desktop computer and a battery charged above 50%.
               Keep the computer awake. Close other programs using the cable.</p>
             <p>On Windows, plug in the cable and find its COM port under <strong>Device Manager → Ports (COM &amp; LPT)</strong>.
               If it is missing, check the cable maker's driver instructions before continuing.</p>
           </section>
+          <p class="notice">Experimental: this browser first-install sequence has passed simulated checks,
+            but has not yet been tested on a physical stock radio. Use desktop Chrome. Bluetooth cannot install firmware.</p>
           <section class="panel guide">
-            <h2>2. Open the desktop Console instructions</h2>
-            <p>The web updater cannot make the original backup or perform the first installation from stock.
-              Ferrite Console is the separate desktop application used for that preparation.</p>
-            <p>Download Ferrite Console for your computer: Windows portable <code>.exe</code>,
-              macOS <code>.dmg</code> or Linux <code>.AppImage</code>. Open Console, connect the programming cable
-              and open its <strong>Install</strong> page. Let Console tell you when to enter update mode.</p>
-            <p><a class="guide-link" href="https://github.com/FerriteFW/console/releases" target="_blank" rel="noopener noreferrer">Get the official desktop Console ↗</a></p>
-            <a class="guide-link" href="https://github.com/FerriteFW/ferrite/blob/6dfee849f9b43fed4978e9ded2ab74854a9b57b1/README.md#start-here-use-ferrite-on-your-radio" target="_blank" rel="noopener noreferrer">Open the Console first-installation guide ↗</a>
-          </section>
-          <section class="panel guide">
-            <h2>3. Save the recovery files before installing</h2>
-            <p>Keep the original whole-radio backup from <strong>this handset</strong>, its matching stock firmware
-              and every companion file Console creates. Save a second copy somewhere safe and label it for this radio.</p>
-            <p>A channel list or settings export is not a whole-radio backup. Another radio's backup will not do.
-              If Console cannot finish the backup, stop and ask for help before writing firmware.</p>
-            <p>Stock firmware is a separate file from the maker or dealer; Console's backup does not create it.
+            <h2>1. Prepare the two firmware files</h2>
+            <p>Get the matching original stock <code>.BTF</code> from the maker or dealer and keep it for recovery.
               On the <a href="https://www.radtels.com/pages/software-download" target="_blank" rel="noopener noreferrer">Radtel download page ↗</a>,
               look under <strong>RT-950 PRO → Firmware</strong>. Confirm the file matches your model and stock version.
-              The base RT-950 files and CPS channel-programming software are different. Ask the dealer if unsure.</p>
+              Extract a ZIP download first and select its BTF. The base RT-950 files and CPS channel-programming software are different. Ask the dealer if unsure.</p>
+            <label for="stock-recovery-file">Original stock firmware for recovery (.BTF)</label>
+            <input id="stock-recovery-file" type="file" accept=".btf,.BTF">
+            <p id="stock-recovery-summary" class="file-summary"></p>
+            <p>A supported SSB receive patch in your stock file will be copied locally to keep USB/LSB/CW reception.
+              These private bytes are never uploaded or included in public downloads.</p>
+            <label id="stock-ssb-warning" class="check-label" hidden><input id="stock-ssb-skip" type="checkbox">
+              My selected file has no supported SSB patch. I choose to continue without USB/LSB/CW reception.</label>
+            <p>Choose the community software you want to install. The latest station-data build includes D-STAR/C4FM
+              callsigns and text, analogue transmission and an experimental 144 MHz processor clock. It has no digital speech.</p>
+            <div class="guide-actions"><button id="stock-latest">Load latest D-STAR/C4FM release</button>
+              <a id="stock-release-notes" target="_blank" rel="noopener noreferrer" hidden>Read selected release notes ↗</a></div>
+            <label for="stock-firmware-file">Or select a downloaded community package (.ffw)</label>
+            <input id="stock-firmware-file" type="file" accept=".ffw">
+            <pre id="stock-firmware-summary" class="file-summary"></pre>
           </section>
           <section class="panel guide">
-            <h2>4. Complete the Console workflow</h2>
-            <p>Console's Install page backs up the whole radio and requires you to save that backup before it installs upstream Ferrite.
-              Follow its instructions through the final checks. Keep the cable and power connected
-              until it reports completion. Do not copy a web-update step into the stock installation.</p>
-            <p>Finish the first-run setup and check that Ferrite starts normally, then close Console. Return here for the separate
-              community-release update. The website's compatibility check confirms whether that installation is supported.</p>
-            <div class="guide-actions"><a class="guide-link" href="#update">Continue to community updates →</a>
-              <a href="https://github.com/amirhadzi/rt950-community/blob/main/docs/install-recovery.md" target="_blank" rel="noopener noreferrer">Community installation and recovery details ↗</a></div>
+            <h2>2. Connect and install the backup reader</h2>
+            <p>A small, verified reader replaces the radio's running stock program <strong>before</strong> it can read the backup.
+              This writes application flash; it is not a temporary RAM program. It leaves the original stored channels,
+              calibration, marker and menu icons untouched. Stopping here leaves the reader installed.</p>
+            <label class="check-label"><input id="stock-stock-confirm" type="checkbox"> This RT-950 Pro still has original stock data and the selected stock BTF matches its original software.</label>
+            <label class="check-label"><input id="stock-reader-confirm" type="checkbox"> I understand that installing the reader replaces the stock program before the backup is saved. I have kept the stock BTF.</label>
+            <div class="guide-actions"><button id="stock-connect">Choose programming cable</button>
+              <button id="stock-reader-install" disabled>Install backup reader</button>
+              <button id="stock-disconnect" disabled>Disconnect first-install cable</button></div>
+            <details><summary>I already installed the reader and need to resume</summary>
+              <p>Select the same files and cable. This button only checks for the reader; it does not write firmware.
+                Resume here only if community installation has not started. An already modified radio cannot recreate its original backup.</p>
+              <button id="stock-reader-resume" disabled>Reconnect to installed reader</button></details>
           </section>
+          <section class="panel guide">
+            <h2>3. Read, save and reopen your original backup</h2>
+            <p>The full read can take several minutes. Leave this radio and cable connected. The file contains private radio data;
+              it stays on your computer. The reader and browser compare the whole-flash checksum.</p>
+            <button id="stock-capture" disabled>Read original backup</button>
+            <pre id="stock-backup-summary" class="file-summary"></pre>
+            <button id="stock-save" disabled>Save original backup (.fbin)</button>
+            <p>Save the download, then choose that saved file below. Installation stays locked until its contents match this capture.
+              Keep a second copy and label it privately for this handset. The backup includes SPI storage, marker and menu icons,
+              but does not contain the original stock program; keep your stock BTF as well.</p>
+            <label for="stock-saved-file">Reopen the saved original .fbin</label>
+            <input id="stock-saved-file" type="file" accept=".fbin" disabled>
+          </section>
+          <section class="panel guide">
+            <h2>4. Check and install community firmware</h2>
+            <p>The first boot creates community storage. Your stock channels and recordings will not be imported automatically.
+              Calibration is preserved. Installation requires a 4 or 8 MiB storage chip; the check will refuse a smaller radio.</p>
+            <label class="check-label"><input id="stock-unsigned" type="checkbox"> I accept an unsigned community package. Checksums detect damaged files, but do not prove who published them.</label>
+            <label class="check-label"><input id="stock-install-confirm" type="checkbox"> The verified backup belongs to this connected handset. I accept the storage reset, experimental firmware and unverified physical first-install workflow.</label>
+            <div class="guide-actions"><button id="stock-check" disabled>Check this radio and backup</button>
+              <button id="stock-install" disabled>Install community firmware</button></div>
+            <p>Keep the tab open, power connected and the computer awake. Finish only when the final completion message appears.
+              Then complete the radio's first-run setup and check normal reception before relying on it.</p>
+          </section>
+          <section class="panel guide" aria-label="First installation status">
+            <progress id="stock-progress" max="100" value="0" aria-label="Current installation step"></progress>
+            <p id="stock-status" role="status" aria-live="polite">Start by selecting your recovery BTF and community firmware above. Disconnect normal radio control first if it is connected.</p>
+            <button id="stock-cancel" hidden>Cancel current step</button>
+            <p>Cancel is available during reads and before writing starts. It cannot undo a reader installation.
+              Once writing begins, wait for completion or an error before disconnecting.</p>
+          </section>
+          <details class="panel guide"><summary>Recovery and the desktop alternative</summary>
+            <p>If the reader is still running, reconnect to it and repeat the backup read. If community writing began and failed,
+              keep the saved backup and exact error, then follow <a href="#recovery">Recovery</a>.
+              After community storage has been initialized, a stock BTF alone does not restore your original data.</p>
+            <p>The separate <a href="https://github.com/FerriteFW/console/releases" target="_blank" rel="noopener noreferrer">Ferrite Console app ↗</a>
+              remains available for its documented installation and full <strong>Back to stock</strong> workflows.
+              Keep this handset's original .fbin and matching stock BTF. Do not use another radio's backup.</p>
+          </details>
           <p class="muted">Missing files or unsure which step you reached?
             <a href="https://github.com/amirhadzi/rt950-community/issues/new/choose" target="_blank" rel="noopener noreferrer">Ask for installation help ↗</a>.
             Describe the screen and error; do not upload your backup.</p>
@@ -881,7 +927,8 @@ Connect and refresh to read the current diagnostics.</pre>
               <h2><span class="step">02</span> Verify your recovery backup</h2>
             </div>
             <p class="muted">Use the whole-radio backup made before your first installation.
-              This website does not create it. <a href="#first-install">Need help finding the right backup?</a></p>
+              The <a href="#first-install">first-install workflow</a> can create it while the radio still has original stock data.
+              It cannot recreate the original backup from an already modified radio.</p>
             <label
               >Whole-radio backup from this handset<input
                 id="backup-file"

@@ -65,8 +65,10 @@ not supply that service, and firmware updates require the programming cable.
 Web Bluetooth requires a secure context and explicit device selection. See
 [Chrome's Web Bluetooth documentation](https://developer.chrome.com/docs/capabilities/bluetooth).
 
-The updater accepts a compatible installed layout 3. It refuses initial stock
-migration, which requires the native Ferrite Console. Before updating, download
+The ordinary updater accepts a compatible installed layout 3. Original stock
+radios use the separate [first-install workflow](start-here.md#first-installation-from-stock),
+which creates and verifies the original backup in the browser. That sequence is
+covered by simulations; physical stock-radio validation is pending. Before updating, download
 the source archive attached to your chosen
 [firmware release](https://github.com/amirhadzi/rt950-community/releases),
 extract it, and read `docs/install-recovery.md`. Keep the original same-radio
