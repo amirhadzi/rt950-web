@@ -79,6 +79,16 @@ export async function validateReaderImage(input) {
   return handle;
 }
 
+/** Structure and known-image classification only: this cannot establish that a
+ * vendor file is authentic or matches the owner's original stock version. */
+export async function validateStockRecoveryImage(input) {
+  const snapshot = bytes(input).slice();
+  const image = unpackBtf(snapshot);
+  for (const banner of ["Ferrite terminal", "Ferrite reader ", "fdump <addr> <len>", "Ferrite restorer: BACK13"])
+    insist(!contains(image, banner), "The recovery file is a known community, reader or restorer image, not stock firmware");
+  return Object.freeze({ sha256: await sha256(snapshot), byteLength: snapshot.length });
+}
+
 class Wire {
   constructor(transport, now) {
     this.transport = transport;
@@ -251,7 +261,8 @@ export async function writeBootloaderImage({
     }
     // END restarts the radio and its final ACK may be lost. The caller must
     // verify the newly running reader/application before claiming completion.
-    await command(0x45);
+    const ended = await command(0x45);
+    insist(ended === null || ended === 6, "Bootloader explicitly rejected END; transfer is incomplete");
     stage = "restart";
     report("Image sent; waiting for the running firmware", blocks, blocks);
     return Object.freeze({ wrote, blocks });

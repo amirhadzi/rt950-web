@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { StockReaderClient, STOCK_READER, validateReaderImage, installStockReader, writeBootloaderImage } from "../js/stock-reader.mjs";
+import { createHash } from "node:crypto";
+import { StockReaderClient, STOCK_READER, validateReaderImage, validateStockRecoveryImage, installStockReader, writeBootloaderImage } from "../js/stock-reader.mjs";
 
 const encoder = new TextEncoder();
 const text = (s) => encoder.encode(s);
@@ -98,7 +99,7 @@ function fixture(options = {}) {
         binaryWrites.push(data);
         const cmd = data[1];
         if (options.bootFail === cmd) enqueue(bootResponse(cmd, 0xe2));
-        else if (!options.bootSilent) enqueue(bootResponse(cmd));
+        else if (!options.bootSilent && !(options.silentEnd && cmd === 0x45)) enqueue(bootResponse(cmd));
         if (options.abortAtCount && cmd === 4) options.abortAtCount.abort();
         return;
       }
@@ -308,4 +309,30 @@ test("ASCII and receive buffering have strict bounds", async () => {
     f.transport.write = async () => { f.queue.push(response); };
     await assert.rejects(new StockReaderClient(f.deps).probe(), /buffer|line exceeds|non-ASCII/);
   }
+});
+
+
+test("stock recovery validation rejects only known nonstock banners after BTF checks", async () => {
+  for (const banner of ["Ferrite terminal", "Ferrite reader ", "fdump <addr> <len>", "Ferrite restorer: BACK13"]) {
+    const image = rawBtf();
+    image.set(text(banner), 0xc00);
+    await assert.rejects(validateStockRecoveryImage(image), /not stock firmware/);
+  }
+  await assert.rejects(validateStockRecoveryImage(new Uint8Array(3072)), /stack vector/);
+  const input = rawBtf();
+  input.set(text("RT950 stock build V0.29"), 0xc00);
+  const expectedHash = createHash("sha256").update(input).digest("hex");
+  const pending = validateStockRecoveryImage(input);
+  input.fill(0);
+  const result = await pending;
+  assert.deepEqual(result, { sha256: expectedHash, byteLength: 4096 });
+  assert(Object.isFrozen(result));
+});
+
+test("explicit END refusal fails while a missing restart ACK is allowed", async () => {
+  const refused = fixture({ bootFail: 0x45 });
+  await assert.rejects(writeBootloaderImage({ ...refused.deps, btf: rawBtf(), confirmWrite: true }),
+    (e) => e.wrote === true && /rejected END/.test(e.message));
+  const restarted = fixture({ silentEnd: true });
+  assert.equal((await writeBootloaderImage({ ...restarted.deps, btf: rawBtf(), confirmWrite: true })).wrote, true);
 });
