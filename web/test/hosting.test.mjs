@@ -54,6 +54,7 @@ function releaseFixture({
   tag = "v1.0.0",
   prerelease = false,
   draft = false,
+  kinds = Object.keys(NEUTRAL_FILES),
 } = {}) {
   const bodies = new Map();
   const downloaded = [];
@@ -62,7 +63,8 @@ function releaseFixture({
     upstream_revision: "2".repeat(40),
     profiles: [],
   };
-  for (const [kind, name] of Object.entries(NEUTRAL_FILES)) {
+  for (const kind of kinds) {
+    const name = NEUTRAL_FILES[kind];
     const bytes = Buffer.from(`synthetic firmware ${kind}`);
     bodies.set(name, bytes);
     manifest.profiles.push({
@@ -237,7 +239,7 @@ test("catalog mirrors only hash-checked neutral firmware and strips private meta
   const f = releaseFixture();
   const result = await catalog(f);
   assert.equal(result.catalog.releases.length, 1);
-  assert.equal(result.files.size, 2);
+  assert.equal(result.files.size, Object.keys(NEUTRAL_FILES).length);
   const entry = result.catalog.releases[0];
   assert.equal(entry.prerelease, false);
   assert.equal(
@@ -566,4 +568,20 @@ test("missing stylesheet dependencies cannot leave an unversioned staged graph",
   await f.put("styles.css", '@import "./missing.css";');
   await assert.rejects(buildSite(f), /not packaged/);
   await assert.rejects(fs.stat(f.output), { code: "ENOENT" });
+});
+
+
+test("published station-data prereleases require the experimental channel", async () => {
+  for (const kind of ["tx-digital-data-144", "tx-digital-data-dstar-144"]) {
+    const f = releaseFixture({ tag: "v-next-experimental", prerelease: true, kinds: [kind] });
+    assert.deepEqual((await catalog(f)).catalog.releases, []);
+    assert.equal(f.downloaded.length, 0);
+    const result = await catalog(f, { channel: "experimental" });
+    assert.equal(result.catalog.releases.length, 1);
+    assert.equal(result.catalog.releases[0].prerelease, true);
+    assert.equal(result.catalog.releases[0].assets.length, 1);
+    assert.equal(result.catalog.releases[0].assets[0].kind, kind);
+    assert.equal(result.files.size, 1);
+    assert(!f.downloaded.includes("private-station.ffw"));
+  }
 });

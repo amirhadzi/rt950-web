@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 export const NEUTRAL_FILES = Object.freeze({
   "tx-bench": "rt950-community-tx-bench-unsigned.ffw",
   "rx-game": "rt950-community-rx-game-unsigned.ffw",
+  "tx-digital-data-144": "rt950-community-tx-digital-data-144-unsigned.ffw",
+  "tx-digital-data-dstar-144": "rt950-community-tx-digital-data-dstar-144-unsigned.ffw",
 });
 const HASH = /^[0-9a-f]{64}$/;
 const BUILD = /^[0-9a-f]{16}$/;
