@@ -1,5 +1,6 @@
-// Cable-only update of an already compatible layout-3 installation.
-// Stock onboarding/migration is deliberately refused before any bootloader write.
+// Cable-only layout-3 updates and a separate stock-install proof. Ordinary
+// update preflight still refuses stock; stock install requires a saved capture,
+// fresh reader identity/data checks and verified first-boot storage.
 import { bytes, crc32 } from "./zip.mjs";
 import {
   firmwareRecord,
@@ -7,9 +8,11 @@ import {
   MARKER_OFF,
   spiTarget,
 } from "./firmware.mjs";
+import { verifySavedStockBackup, validateStockSpi } from "./stock-backup.mjs";
 const encoder = new TextEncoder(),
   decoder = new TextDecoder();
 const proofs = new WeakMap();
+const stockLeases = new WeakSet();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function bounded(operation, ms, label) {
   let timer;
@@ -146,7 +149,7 @@ function helloInfo(reply) {
   const b = reply?.raw || reply;
   insist(
     b instanceof Uint8Array && b.length >= 8 && b[0] === 1,
-    "Unsupported or missing LINK protocol; initial stock installation requires Console",
+    "Unsupported or missing LINK protocol; an original stock radio uses the separate First install route",
   );
   const at = 4 + b[3];
   insist(b.length >= at + 4, "Radio HELLO lacks layout information");
@@ -193,7 +196,7 @@ async function inspect(link, pin) {
     (await markFrom(link)) === 3;
   insist(
     id.firmwareLayout === 3 && (id.dataLayout === 3 || recovered),
-    "This updater requires installed layout 3; use Console for initial stock installation or data migration",
+    "This updater requires installed layout 3; original stock radios use First install, while unsupported existing layouts need native migration/recovery guidance",
   );
   return { ...id, caps: hello.caps, recoveredParts: recovered };
 }
@@ -307,6 +310,72 @@ function matchIdentity(id, backup, expected) {
       "The connected radio changed after preflight",
     );
 }
+async function withStockCable(transport, fn) {
+  insist(!stockLeases.has(transport), "The first-install cable is already in use");
+  stockLeases.add(transport);
+  try {
+    return await fn(transport);
+  } finally {
+    stockLeases.delete(transport);
+  }
+}
+async function verifyStockReader(reader, transport, backup, { signal, onProgress } = {}) {
+  if (signal?.aborted) throw new Error("Stock installation check cancelled before writing");
+  insist(reader?.transport === transport, "The backup reader must own this exact cable");
+  const b = backupRecord(backup);
+  validateStockSpi(b.spi);
+  insist(b.spi.length >= 0x300000, "This firmware needs at least 4 MiB of radio storage");
+  insist(backup.uid && b.marker && b.icons, "The original backup must include identity, marker and menu icons");
+  const id = await reader.inspect({ signal, onProgress });
+  insist(id.uid === backup.uid, "The connected radio does not match the saved backup");
+  insist(id.capacity === b.spi.length, "The radio storage capacity changed after backup");
+  for (const key of ["marker", "icons"])
+    insist(id[key]?.length === b[key].length && id[key].every((value, i) => value === b[key][i]),
+      `The radio's original ${key} changed after backup`);
+  onProgress?.({ stage: "preflight", message: "Checking the original whole-flash CRC; this can take several minutes", canCancel: true });
+  const current = await reader.flashCrc({ signal });
+  if (signal?.aborted) throw new Error("Stock installation check cancelled before writing");
+  insist(current.capacity === b.spi.length && current.crc32 === crc32(b.spi),
+    "Radio storage changed after backup; capture and save a new original backup");
+  return { uid: id.uid, capacity: id.capacity };
+}
+// A separate proof for initial installation. Existing update preflight continues
+// to require a running layout-3 installation; stock never enters that path.
+export async function prepareStockInstall({
+  transport, firmware, capturedBackup, savedBackupBytes, readerClient,
+  allowUnsigned = false, sameRadioConfirmed = false, signal, onProgress,
+} = {}) {
+  const backup = await verifySavedStockBackup(savedBackupBytes, capturedBackup);
+  checkInputs(transport, firmware, backup, { allowUnsigned, sameRadioConfirmed });
+  const id = await withStockCable(transport, () => verifyStockReader(readerClient, transport, backup, { signal, onProgress }));
+  const summary = Object.freeze({
+    identity: Object.freeze(id),
+    layout: 3,
+    initialStock: true,
+    firmwareSha256: firmware.sha256,
+    backupSha256: backup.sha256,
+    warnings: Object.freeze([
+      "The first boot initializes community storage. Original channels and recordings are preserved in your saved backup, not imported automatically.",
+      "This browser first-install sequence still needs physical stock-radio validation.",
+    ]),
+  });
+  proofs.set(summary, {
+    transport, firmware, backup, allowUnsigned, sameRadioConfirmed, id,
+    initialStock: true, readerClient,
+  });
+  return { preflight: summary, backup };
+}
+async function verifyInitialStorage(link, backup) {
+  const header = await link.ok(0x61, join(le(0, 0), Uint8Array.of(20)), { timeoutMs: 5000 });
+  insist(header?.length === 20, "New radio storage header could not be read");
+  const h = new DataView(header.buffer, header.byteOffset, header.byteLength);
+  const checked = header.slice(0, 16);
+  checked.fill(255, 6, 10);
+  insist(h.getUint32(0, true) === 0x54525246 && h.getUint16(4, true) === 3 &&
+    h.getUint32(16, true) === crc32(checked), "New radio storage did not initialise correctly");
+  insist(h.getUint32(6, true) === backup.calibrationCrc32,
+    "Recorded calibration does not match the original backup; installation stopped");
+}
 export async function prepareUpdate({
   transport,
   link,
@@ -406,7 +475,9 @@ export class FirmwareFlasher {
       confirmInstall === true,
       "Installation requires an explicit Install action after preflight",
     );
-    const owner = link || proof.link;
+    const owner = proof.initialStock
+      ? { exclusive: (fn) => withStockCable(transport, fn) }
+      : link || proof.link;
     insist(
       typeof owner.exclusive === "function",
       "Flashing requires exclusive ownership of the cable",
@@ -434,10 +505,15 @@ export class FirmwareFlasher {
         cancel();
         if (port.setBaudRate)
           await bounded(port.setBaudRate(115200), 5000, "Cable baud change");
-        const fresh = await this.linkFactory(port),
-          id = await inspect(fresh, pin ?? proof.pin);
-        matchIdentity(id, backup, proof.id);
-        await idleForUpdate(fresh, id);
+        if (proof.initialStock) {
+          report("Rechecking the reader, original backup and unchanged radio storage");
+          await verifyStockReader(proof.readerClient, port, backup, { signal });
+        } else {
+          const fresh = await this.linkFactory(port),
+            id = await inspect(fresh, pin ?? proof.pin);
+          matchIdentity(id, backup, proof.id);
+          await idleForUpdate(fresh, id);
+        }
         cancel();
         report(
           "Radio identity, layout and activity checks passed; preparing bootloader",
@@ -615,6 +691,7 @@ export class FirmwareFlasher {
           );
         };
         await checkRunning(radio);
+        if (proof.initialStock) await verifyInitialStorage(active, backup);
         const go = async (type, payload) => {
           const deadline = this.now() + 15000;
           while (true) {
@@ -666,6 +743,7 @@ export class FirmwareFlasher {
           await this.wait(1200);
           ({ candidate: active, radio } = await connect());
           await checkRunning(radio);
+          if (proof.initialStock) await verifyInitialStorage(active, backup);
           insist(radio.dataLayout === 3, "Layout stamp did not complete");
           await verifyParts();
         }

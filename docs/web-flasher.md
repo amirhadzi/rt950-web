@@ -15,7 +15,7 @@ firmware as experimental.
 | Your radio | What to do |
 | --- | --- |
 | Already running compatible firmware with data layout 3 | Follow this guide. **Check compatibility** confirms the installed layout before writing. |
-| Still running stock firmware, or needs its first migration | Follow [First installation from stock](start-here.md#first-installation-from-stock), using Ferrite Console. This web client does not perform initial installation or create the original backup. |
+| Still running stock firmware, or needs its first migration | Use the separate [browser first-install flow](start-here.md#first-installation-from-stock), including the original backup. Physical stock-radio testing is pending. |
 | Has no reliable backup from this handset | Establish the backup and recovery path first. A backup from another radio is not a substitute. |
 | An earlier update failed and the application no longer connects | Use the native cable recovery procedure described below. The web updater must connect to compatible running firmware before it can start. |
 
@@ -177,7 +177,7 @@ personal build if necessary; a neutral release does not contain your private art
 | The port cannot be opened | Close other programs and browser tabs holding it, then reconnect. |
 | Authorization or PIN is refused | Check **Connection help**, enter the radio's actual PIN if enabled, and reconnect. |
 | **Check compatibility** stays disabled | Connect by cable, stop audio, select valid firmware and backup files, and complete the applicable acknowledgements. Demo and Bluetooth connections cannot pass this step. |
-| Layout, radio ID, backup or missing marker/icon check fails | Resolve that exact mismatch. Do not switch to another radio's backup or bypass the check. Initial stock installation belongs in Console. |
+| Layout, radio ID, backup or missing marker/icon check fails | Resolve that exact mismatch. Do not switch to another radio's backup or bypass the check. Original stock radios use the separate First install route. |
 | Bootloader does not answer before writing | Read the displayed waiting instruction. If the attempt ends, reconnect and retry only after resolving the cable/bootloader problem. |
 | An error occurs after writing has begun, or the MCU finishes but the assets do not | Keep the package, backup and exact error. Treat it as an incomplete update. If compatible firmware reconnects, recheck and retry the complete package. Otherwise use the native recovery procedure below. |
 

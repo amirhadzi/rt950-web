@@ -17,7 +17,7 @@ cable. The synthetic demo works without a radio.
 | Your situation | Next step |
 | --- | --- |
 | First visit, or no radio connected | [Open Start here](https://amirhadzi.github.io/rt950-web/#start) and try the synthetic demo. |
-| Radio still on stock firmware | Follow [First installation](docs/start-here.md#first-installation-from-stock). Console saves the original backup before installing Ferrite. |
+| Radio still on stock firmware | Follow [First installation](docs/start-here.md#first-installation-from-stock). The browser installs a reader, saves and verifies the original backup, then installs community firmware. Physical stock-radio validation is pending. |
 | Compatible firmware already installed | Follow [Update over USB](docs/start-here.md#update-over-usb), then the detailed flasher guide. |
 | Update failed or radio no longer connects | Follow [Recovery](docs/start-here.md#recovery) before attempting another write. |
 
@@ -62,8 +62,11 @@ no radio firmware code and does not replace compiled boot artwork or themes.
   USB control uses Web Serial and the radio's programming cable.
 - BT513 Bluetooth LE (`FFE0`/`FFE1`) supports control and telemetry only.
   Firmware flashing requires the cable.
-- Browser updates require an already compatible layout-3 installation.
-  **Initial migration from stock firmware requires the native Ferrite Console.**
+- The separate browser first-install flow handles original stock data. It writes
+  a verified backup reader before reading, requires a saved `.fbin` to be reopened
+  and verified, then installs community firmware on 4 or 8 MiB radios.
+  This new sequence has simulated coverage; physical stock-radio testing is pending.
+- Ordinary browser updates still require an already compatible layout-3 installation.
 - Supply a same-radio backup, with original marker and menu-icon files when the
   image overwrites those areas. Backups and selected files remain in the browser;
   the client has no upload service.
